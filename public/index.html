@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CNPJOTO - Filmes e Séries</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+    <div class="app-container">
+        <header>
+            <div class="header-left">
+                <h1 class="logo">CNPJOTO<span>.</span></h1>
+            </div>
+            <div class="header-right">
+                <div class="search-box">
+                    <svg width="20" height="20" fill="currentColor" viewBox="0 0 24 24"><path d="M10 2a8 8 0 015.293 13.707l5 5a1 1 0 01-1.414 1.414l-5-5A8 8 0 1110 2zm0 2a6 6 0 100 12 6 6 0 000-12z"/></svg>
+                    <input type="text" id="search-input" placeholder="Buscar filmes, séries...">
+                </div>
+            </div>
+        </header>
+
+        <main>
+            <!-- Player Section (Oculta por padrão) -->
+            <div id="player-section" style="display: none;">
+                <button id="back-btn" class="back-btn">
+                    <svg width="24" height="24" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+                    Voltar ao Catálogo
+                </button>
+                <div class="video-container">
+                    <div class="video-placeholder" id="placeholder">
+                        <div class="loader"></div>
+                        <h2>Conectando com a rede...</h2>
+                        <p id="placeholder-msg">Buscando fontes via Torrent Tracker...</p>
+                    </div>
+                    <video id="video-player" controls preload="auto"></video>
+                </div>
+                <div class="now-playing-info">
+                    <h2 id="np-title">Título do Vídeo</h2>
+                    <p id="np-desc">Buscando metadados reais...</p>
+                </div>
+                
+                <!-- Nova seção de Recomendações no Footer do Vídeo -->
+                <div class="similar-section" style="margin-top: 50px;">
+                    <h2 style="font-size: 1.5rem; margin-bottom: 20px; font-weight: 600; padding-left: 4%;">Títulos Parecidos</h2>
+                    <div class="catalog-flex" id="similar-movies-container"></div>
+                </div>
+            </div>
+
+            <!-- Catalog Section -->
+            <div id="catalog-section">
+                <!-- Resultados de Busca -->
+                <div id="search-results-container" style="display: none;">
+                    <h3 class="section-title">Resultados da Busca</h3>
+                    <div class="catalog-grid" id="search-grid"></div>
+                </div>
+
+                <!-- Hero Section (Destaque principal) -->
+                <div class="hero" id="hero-banner">
+                    <div class="hero-overlay"></div>
+                    <div class="hero-content">
+                        <span class="badge" id="hero-badge">Em Alta</span>
+                        <h2 class="hero-title" id="hero-title">Carregando...</h2>
+                        <p class="hero-desc" id="hero-desc">Busca ao redor do mundo pelas sinopses e filmes perfeitos.</p>
+                        <div class="hero-buttons">
+                            <button id="play-hero-btn" class="btn-primary">
+                                <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                                Assistir Agora
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="catalog-section-block">
+                    <h3 class="section-title">Aclamados pela Crítica</h3>
+                    <div class="catalog-flex" id="toprated-grid"></div>
+                </div>
+
+                <div class="catalog-section-block">
+                    <h3 class="section-title">Ação e Aventura</h3>
+                    <div class="catalog-flex" id="action-grid"></div>
+                </div>
+
+                <div class="catalog-section-block">
+                    <h3 class="section-title">Comédia</h3>
+                    <div class="catalog-flex" id="comedy-grid"></div>
+                </div>
+
+                <div class="catalog-section-block">
+                    <h3 class="section-title">Terror</h3>
+                    <div class="catalog-flex" id="horror-grid"></div>
+                </div>
+
+                <div class="catalog-section-block">
+                    <h3 class="section-title">Animações</h3>
+                    <div class="catalog-flex" id="animation-grid"></div>
+                </div>
+
+                <div class="catalog-section-block">
+                    <h3 class="section-title">Romance</h3>
+                    <div class="catalog-flex" id="romance-grid"></div>
+                </div>
+
+
+
+                <div class="custom-torrent-section" style="margin-top: 60px;">
+                    <h3>Teste Rápido com seu Torrent</h3>
+                    <div class="input-section">
+                        <input type="text" id="magnet-input" placeholder="Cole qualquer magnet link aqui para fura-fila..." autocomplete="off">
+                        <button id="play-btn">Assitir</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <!-- Modal de Mídia (Detalhes, Séries e Qualidade) -->
+    <div id="media-modal" class="modal-overlay" style="display: none;">
+        <div class="modal-content">
+            <button class="close-modal" id="close-modal">X</button>
+            <div class="modal-header">
+                <img id="modal-poster" src="" alt="Poster">
+                <div class="modal-info">
+                    <h2 id="modal-title">Título</h2>
+                    <p id="modal-desc">Descrição</p>
+                    
+                    <div class="media-controls-container">
+                        <div class="control-box">
+                            <label for="quality-select">🎬 Qualidade:</label>
+                            <select id="quality-select">
+                                <option value="1080p">1080p (Alta, ++Seeders)</option>
+                                <option value="720p">720p (Rápido, -Travamentos)</option>
+                                <option value="480p">480p / SD (Internet Lenta)</option>
+                                <option value="any">Automático / Maior</option>
+                            </select>
+                        </div>
+                        
+                        <div class="control-box" id="season-selector-container" style="display:none;">
+                            <label for="season-select">📺 Temporada:</label>
+                            <select id="season-select"></select>
+                        </div>
+
+                        <!-- Botão que só aparece para filmes -->
+                        <button id="modal-play-movie-btn" class="btn-primary" style="display:none; margin-top: 10px;">
+                            <svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
+                            Reproduzir Filme
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <!-- Container escondido para filmes, usado nas séries -->
+            <div class="episodes-container" id="episodes-container" style="display:none;">
+                <!-- Lista de episódios renderizados dinamicamente -->
+            </div>
+        </div>
+    </div>
+
+    <script src="/app.js"></script>
+</body>
+</html>
