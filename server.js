@@ -100,20 +100,61 @@ async function injectTorrent(client, hash, magnetURI, req, res, isDownload = fal
             if (existing.ready) {
                 handleTorrent(existing, req, res);
             } else {
-                existing.on('ready', () => handleTorrent(existing, req, res));
+                const readyTimeout = setTimeout(() => {
+                    if (!res.headersSent) {
+                        console.log(`[TIMEOUT] Torrent existente não ficou pronto a tempo: ${hash}`);
+                        res.status(504).send('Timeout: torrent não conseguiu conectar. Tente novamente.');
+                    }
+                }, 60000);
+                existing.on('ready', () => {
+                    clearTimeout(readyTimeout);
+                    if (!res.headersSent) handleTorrent(existing, req, res);
+                });
+                existing.on('error', (err) => {
+                    clearTimeout(readyTimeout);
+                    if (!res.headersSent) res.status(500).send('Erro no torrent: ' + err.message);
+                });
             }
         }
         return existing;
     }
 
+    let responded = false;
     const startStreaming = (torrent) => {
-        if (!isDownload) {
+        if (!isDownload && !responded && !res.headersSent) {
+            responded = true;
             console.log(`[PLAY] Torrent pronto! ${torrent.files.length} arquivos`);
             handleTorrent(torrent, req, res);
         }
     };
 
     const addOptions = { announce: TRACKERS_ARRAY, strategy: 'sequential', path: isDownload ? downloadsDir : undefined };
+
+    // Set a timeout so we don't hang forever waiting for peers/metadata
+    let torrentTimeout;
+    if (!isDownload) {
+        torrentTimeout = setTimeout(() => {
+            if (!responded && !res.headersSent) {
+                responded = true;
+                console.log(`[TIMEOUT] Torrent não ficou pronto em 60s: ${hash}`);
+                res.status(504).send('Timeout: não foi possível conectar ao torrent. Sem seeders ou rede lenta.');
+            }
+        }, 60000);
+    }
+
+    const onReady = (torrent) => {
+        if (torrentTimeout) clearTimeout(torrentTimeout);
+        startStreaming(torrent);
+    };
+
+    const onError = (err) => {
+        if (torrentTimeout) clearTimeout(torrentTimeout);
+        console.error(`[TORRENT ERROR] ${err.message}`);
+        if (!isDownload && !responded && !res.headersSent) {
+            responded = true;
+            res.status(500).send('Erro ao carregar torrent: ' + err.message);
+        }
+    };
 
     try {
         let buffer = null;
@@ -140,12 +181,14 @@ async function injectTorrent(client, hash, magnetURI, req, res, isDownload = fal
         }
 
         if (buffer) {
-            client.add(buffer, addOptions, startStreaming);
+            const torrent = client.add(buffer, addOptions, onReady);
+            torrent.on('error', onError);
         } else {
             throw new Error(`Todos os caches falharam.`);
         }
     } catch (e) {
-        client.add(magnetURI, addOptions, startStreaming);
+        const torrent = client.add(magnetURI, addOptions, onReady);
+        torrent.on('error', onError);
     }
     
     return client.get(hash) || client.torrents[client.torrents.length - 1];
@@ -406,14 +449,28 @@ app.get('/stream', (req, res) => {
 
 function handleTorrent(torrent, req, res) {
     if (!torrent.files || torrent.files.length === 0) return res.status(404).send('Nenhum arquivo no torrent');
-    const file = torrent.files.reduce((a, b) => (a.length > b.length ? a : b));
+    const videoExts = ['mp4', 'mkv', 'webm', 'avi', 'mov', 'wmv', 'flv', 'ogg', 'm4v'];
+    const videoFiles = torrent.files.filter(f => {
+        const ext = f.name.split('.').pop().toLowerCase();
+        return videoExts.includes(ext);
+    });
+    const file = videoFiles.length > 0
+        ? videoFiles.reduce((a, b) => (a.length > b.length ? a : b))
+        : torrent.files.reduce((a, b) => (a.length > b.length ? a : b));
+    
     const ext = file.name.split('.').pop().toLowerCase();
+    console.log(`[STREAM] Servindo: ${file.name} (${(file.length / 1024 / 1024).toFixed(1)} MB, ext: .${ext})`);
 
-    let mimeType = 'video/mp4';
-    if (ext === 'mkv') mimeType = 'video/webm';
-    if (ext === 'webm') mimeType = 'video/webm';
-    if (ext === 'avi') mimeType = 'video/x-msvideo';
-    if (ext === 'ogg') mimeType = 'video/ogg';
+    const mimeMap = {
+        'mp4': 'video/mp4',
+        'm4v': 'video/mp4',
+        'mkv': 'video/x-matroska',
+        'webm': 'video/webm',
+        'avi': 'video/x-msvideo',
+        'ogg': 'video/ogg',
+        'mov': 'video/quicktime',
+    };
+    const mimeType = mimeMap[ext] || 'video/mp4';
 
     const fileSize = file.length;
     const range = req.headers.range;

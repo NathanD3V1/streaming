@@ -563,23 +563,68 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        videoEl.src = streamUrl;
+        // Use fetch to check if stream endpoint responds before setting src
+        // This lets us catch HTTP errors (404, 504, 500) that <video> would silently ignore
+        const controller = new AbortController();
+        const fetchTimeout = setTimeout(() => controller.abort(), 90000); // 90s frontend timeout
 
-        // Monitor buffering
-        const bufCheck = setInterval(() => {
-            if (videoEl.readyState >= 3) {
-                document.getElementById('buffering-overlay').style.display = 'none';
-                clearInterval(bufCheck);
-            } else {
-                document.getElementById('torrent-status-text').textContent = 'Buscando fontes e buffering...';
-            }
-        }, 1000);
+        document.getElementById('torrent-status-text').textContent = 'Buscando fontes e buffering...';
 
-        videoEl.play().catch(() => {});
+        fetch(streamUrl, { signal: controller.signal })
+            .then(response => {
+                clearTimeout(fetchTimeout);
+                if (!response.ok) {
+                    return response.text().then(txt => { throw new Error(txt || `Erro HTTP ${response.status}`); });
+                }
+                // Stream is working — set the video src directly (for range request support)
+                videoEl.src = streamUrl;
+                videoEl.load();
+
+                // Monitor buffering
+                let bufCheckCount = 0;
+                const bufCheck = setInterval(() => {
+                    bufCheckCount++;
+                    if (videoEl.readyState >= 3) {
+                        document.getElementById('buffering-overlay').style.display = 'none';
+                        clearInterval(bufCheck);
+                    } else if (bufCheckCount > 120) {
+                        // 2 minutes of buffering with no progress
+                        document.getElementById('torrent-status-text').textContent = 'O vídeo está demorando muito. Poucos seeders disponíveis. Tente outra qualidade.';
+                        clearInterval(bufCheck);
+                    } else {
+                        document.getElementById('torrent-status-text').textContent = 'Buffering... aguarde o download inicial';
+                    }
+                }, 1000);
+
+                videoEl.play().catch(() => {});
+            })
+            .catch(err => {
+                clearTimeout(fetchTimeout);
+                let msg;
+                if (err.name === 'AbortError') {
+                    msg = 'Timeout: o servidor demorou muito para responder. Sem seeders ou rede muito lenta.';
+                } else {
+                    msg = err.message || 'Erro desconhecido ao conectar ao stream.';
+                }
+                console.error('[PLAYER ERROR]', msg);
+                document.getElementById('torrent-status-text').textContent = '❌ ' + msg;
+                document.getElementById('torrent-stats').textContent = 'Volte e tente outra qualidade ou idioma.';
+            });
 
         videoEl.onerror = () => {
-            document.getElementById('torrent-status-text').textContent = 'Erro: Filme não disponível ou sem seeders suficientes. Tente outra qualidade.';
-            document.getElementById('torrent-stats').textContent = '';
+            const mediaErr = videoEl.error;
+            let errMsg = 'Erro ao reproduzir o vídeo.';
+            if (mediaErr) {
+                switch (mediaErr.code) {
+                    case MediaError.MEDIA_ERR_ABORTED: errMsg = 'Reprodução abortada.'; break;
+                    case MediaError.MEDIA_ERR_NETWORK: errMsg = 'Erro de rede durante o streaming.'; break;
+                    case MediaError.MEDIA_ERR_DECODE: errMsg = 'Formato de vídeo incompatível com o navegador. Tente outra qualidade (evite x265/HEVC).'; break;
+                    case MediaError.MEDIA_ERR_SRC_NOT_SUPPORTED: errMsg = 'Formato não suportado pelo navegador. Tente outra qualidade.'; break;
+                }
+            }
+            document.getElementById('buffering-overlay').style.display = 'flex';
+            document.getElementById('torrent-status-text').textContent = '❌ ' + errMsg;
+            document.getElementById('torrent-stats').textContent = 'Volte e tente novamente.';
         };
     }
 
