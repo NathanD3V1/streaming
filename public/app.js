@@ -672,7 +672,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Init Plyr once
         if (!plyrInstance && typeof Plyr !== 'undefined') {
             plyrInstance = new Plyr(videoEl, {
-                controls: ['play-large', 'rewind', 'play', 'fast-forward', 'progress', 'current-time', 'duration', 'mute', 'volume', 'settings', 'pip', 'fullscreen'],
+                controls: ['play-large', 'rewind', 'play', 'fast-forward', 'progress', 'current-time', 'duration', 'mute', 'volume', 'settings', 'pip', 'airplay', 'fullscreen'],
                 settings: ['speed'],
                 speed: { selected: 1, options: [0.5, 0.75, 1, 1.25, 1.5, 2] },
                 keyboard: { focused: true, global: true },
