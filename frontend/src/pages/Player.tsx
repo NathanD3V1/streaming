@@ -1,7 +1,7 @@
-import { ArrowLeft, Cast, Captions, LoaderCircle, Play, Radio, Server, Tv, X } from 'lucide-react';
-import { useEffect, useState } from 'react';
-import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { getTitle, imageUrl, type MediaItem, type MediaType } from '../lib/tmdb';
+import { ArrowLeft, Cast, Captions, ChevronRight, LoaderCircle, Play, Radio, Server, SkipForward, Tv, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
+import { getTitle, imageUrl, type MediaItem, type MediaType, type Episode } from '../lib/tmdb';
 import { saveToHistory } from '../lib/watchHistory';
 import { useCast } from '../lib/useCast';
 import { Plyr } from 'plyr-react';
@@ -9,7 +9,15 @@ import 'plyr/dist/plyr.css';
 
 type PlaybackSource = { id: string; name: string; kind: 'embed' | 'file' | 'torrent'; url: string; language: string; subtitles: string[] };
 
+interface NextEpisodeInfo {
+  season: number;
+  episode: number;
+  name: string;
+  still_path?: string | null;
+}
+
 export default function Player() {
+  const navigate = useNavigate();
   const { type, id } = useParams();
   const [params] = useSearchParams();
   const season = params.get('season');
@@ -22,6 +30,12 @@ export default function Player() {
   const [error, setError] = useState('');
   const cast = useCast();
 
+  // Próximo episódio
+  const [nextEpisode, setNextEpisode] = useState<NextEpisodeInfo | null>(null);
+  const [showNextOverlay, setShowNextOverlay] = useState(false);
+  const [nextCountdown, setNextCountdown] = useState(10);
+
+  // Busca dados do título
   useEffect(() => {
     const controller = new AbortController();
     const endpoint = isSeries ? `/api/tmdb/tv/${id}` : `/api/tmdb/movie/${id}`;
@@ -29,7 +43,7 @@ export default function Player() {
     return () => controller.abort();
   }, [id, isSeries]);
 
-  // Salva no histórico "Continuar Assistindo" quando o item é carregado
+  // Salva no histórico "Continuar Assistindo"
   useEffect(() => {
     if (!item || !id || !type) return;
     const mediaType = (type === 'tv' ? 'tv' : 'movie') as MediaType;
@@ -48,6 +62,65 @@ export default function Player() {
     });
   }, [item, id, type, season, episode]);
 
+  // Busca informações do próximo episódio
+  useEffect(() => {
+    if (!isSeries || !id || !season || !episode || !item) {
+      setNextEpisode(null);
+      return;
+    }
+
+    const controller = new AbortController();
+    const currentSeason = Number(season);
+    const currentEpisode = Number(episode);
+
+    // Busca episódios da temporada atual
+    fetch(`/api/tmdb/tv/${id}/season/${currentSeason}`, { signal: controller.signal })
+      .then((res) => res.ok ? res.json() : Promise.reject())
+      .then((seasonData: { episodes?: Episode[] }) => {
+        const episodes = seasonData.episodes ?? [];
+        const nextEp = episodes.find((ep) => ep.episode_number === currentEpisode + 1);
+
+        if (nextEp) {
+          // Próximo episódio na mesma temporada
+          setNextEpisode({
+            season: currentSeason,
+            episode: nextEp.episode_number,
+            name: nextEp.name,
+            still_path: nextEp.still_path,
+          });
+        } else {
+          // Verifica se existe próxima temporada
+          const seasons = item.seasons ?? [];
+          const nextSeasonData = seasons.find((s) => s.season_number === currentSeason + 1);
+          if (nextSeasonData && nextSeasonData.episode_count > 0) {
+            // Busca primeiro episódio da próxima temporada
+            fetch(`/api/tmdb/tv/${id}/season/${currentSeason + 1}`, { signal: controller.signal })
+              .then((res) => res.ok ? res.json() : Promise.reject())
+              .then((nextSeasonInfo: { episodes?: Episode[] }) => {
+                const firstEp = nextSeasonInfo.episodes?.[0];
+                if (firstEp) {
+                  setNextEpisode({
+                    season: currentSeason + 1,
+                    episode: firstEp.episode_number,
+                    name: firstEp.name,
+                    still_path: firstEp.still_path,
+                  });
+                } else {
+                  setNextEpisode(null);
+                }
+              })
+              .catch(() => setNextEpisode(null));
+          } else {
+            setNextEpisode(null); // Último episódio da série
+          }
+        }
+      })
+      .catch(() => setNextEpisode(null));
+
+    return () => controller.abort();
+  }, [isSeries, id, season, episode, item]);
+
+  // Carrega as fontes
   useEffect(() => {
     const controller = new AbortController();
     if (isSeries && (!season || !episode)) {
@@ -57,8 +130,9 @@ export default function Player() {
     
     setError('');
     setStatus('Buscando fontes autorizadas...');
+    setShowNextOverlay(false);
+    setNextCountdown(10);
     
-    // Simulate API fetch delay
     setTimeout(() => {
       const isTv = type === 'tv';
       const urlTv = isTv ? `/${season}/${episode}` : '';
@@ -79,7 +153,7 @@ export default function Player() {
       ];
       
       setSources(newSources);
-      setActiveSource(0);
+      setActiveSource((prev) => Math.min(prev, newSources.length - 1));
       setStatus('');
     }, 500);
 
@@ -90,6 +164,35 @@ export default function Player() {
   const backPath = item ? `/detalhes/${isSeries ? 'tv' : 'movie'}/${item.id}` : '/';
   const source = sources[activeSource];
 
+  // Navega para o próximo episódio mantendo a mesma fonte
+  const goToNextEpisode = useCallback(() => {
+    if (!nextEpisode || !id) return;
+    setShowNextOverlay(false);
+    navigate(`/player/tv/${id}?season=${nextEpisode.season}&episode=${nextEpisode.episode}`);
+  }, [nextEpisode, id, navigate]);
+
+  // Label formatada do próximo episódio
+  const nextEpLabel = useMemo(() => {
+    if (!nextEpisode) return '';
+    return `S${String(nextEpisode.season).padStart(2, '0')}E${String(nextEpisode.episode).padStart(2, '0')}`;
+  }, [nextEpisode]);
+
+  // Countdown do overlay — quando chega a 0, navega automaticamente
+  useEffect(() => {
+    if (!showNextOverlay || nextCountdown <= 0) return;
+    const timer = setInterval(() => {
+      setNextCountdown((prev) => {
+        if (prev <= 1) {
+          clearInterval(timer);
+          goToNextEpisode();
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [showNextOverlay, nextCountdown, goToNextEpisode]);
+
   const handleCast = async () => {
     if (!cast.available) return;
 
@@ -98,7 +201,6 @@ export default function Player() {
       return;
     }
 
-    // For non-embed sources, we can cast the direct URL
     if (source && source.kind !== 'embed') {
       const fullUrl = `${window.location.origin}${source.url}`;
       const subtitle = isSeries && season && episode
@@ -115,37 +217,51 @@ export default function Player() {
     <div className="mb-5 flex items-center justify-between">
       <Link to={backPath} className="inline-flex items-center gap-2 font-semibold text-gray-200 transition-colors hover:text-white"><ArrowLeft size={20} /> Voltar</Link>
       
-      {/* Cast Button */}
-      {cast.available && (
-        <button
-          onClick={handleCast}
-          className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all ${
-            cast.connected
-              ? 'border border-neon-blue bg-neon-blue/15 text-neon-blue shadow-[0_0_12px_rgba(0,243,255,0.2)]'
-              : 'border border-white/20 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white'
-          }`}
-          title={cast.connected ? `Conectado a ${cast.deviceName}` : 'Transmitir para TV'}
-        >
-          {cast.connected ? (
-            <>
-              <Tv size={18} className="text-neon-blue" />
-              <span className="hidden sm:inline">{cast.casting ? 'Transmitindo' : cast.deviceName}</span>
-              <button
-                onClick={(e) => { e.stopPropagation(); cast.stopCasting(); }}
-                className="ml-1 rounded-full p-0.5 hover:bg-white/10"
-                title="Desconectar"
-              >
-                <X size={14} />
-              </button>
-            </>
-          ) : (
-            <>
-              <Cast size={18} />
-              <span className="hidden sm:inline">Transmitir</span>
-            </>
-          )}
-        </button>
-      )}
+      <div className="flex items-center gap-3">
+        {/* Botão Próximo Episódio no header */}
+        {isSeries && nextEpisode && !showNextOverlay && (
+          <button
+            onClick={goToNextEpisode}
+            className="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-2 text-sm font-semibold text-gray-300 transition-colors hover:bg-white/10 hover:text-white"
+            title={`Próximo: ${nextEpLabel} — ${nextEpisode.name}`}
+          >
+            <SkipForward size={16} />
+            <span className="hidden sm:inline">Próximo ({nextEpLabel})</span>
+          </button>
+        )}
+
+        {/* Cast Button */}
+        {cast.available && (
+          <button
+            onClick={handleCast}
+            className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all ${
+              cast.connected
+                ? 'border border-neon-blue bg-neon-blue/15 text-neon-blue shadow-[0_0_12px_rgba(0,243,255,0.2)]'
+                : 'border border-white/20 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+            title={cast.connected ? `Conectado a ${cast.deviceName}` : 'Transmitir para TV'}
+          >
+            {cast.connected ? (
+              <>
+                <Tv size={18} className="text-neon-blue" />
+                <span className="hidden sm:inline">{cast.casting ? 'Transmitindo' : cast.deviceName}</span>
+                <button
+                  onClick={(e) => { e.stopPropagation(); cast.stopCasting(); }}
+                  className="ml-1 rounded-full p-0.5 hover:bg-white/10"
+                  title="Desconectar"
+                >
+                  <X size={14} />
+                </button>
+              </>
+            ) : (
+              <>
+                <Cast size={18} />
+                <span className="hidden sm:inline">Transmitir</span>
+              </>
+            )}
+          </button>
+        )}
+      </div>
     </div>
 
     <h1 className="mb-5 text-lg font-black md:text-xl">{title}{isSeries && season && episode ? ` — S${season.padStart(2, '0')}E${episode.padStart(2, '0')}` : ''}</h1>
@@ -164,7 +280,71 @@ export default function Player() {
         />
       )}
       {(status || error) && <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/75 p-6 text-center">{status && <><LoaderCircle className="mb-3 animate-spin text-neon-blue" size={30} /><p>{status}</p></>}{error && <><p className="font-semibold text-red-200">{error}</p><Link to={backPath} className="mt-4 rounded-full border border-white/25 px-4 py-2 text-sm hover:bg-white/10">Voltar aos detalhes</Link></>}</div>}
+
+      {/* Overlay "Próximo Episódio" */}
+      {showNextOverlay && nextEpisode && (
+        <div className="absolute inset-0 z-30 flex items-end justify-end bg-gradient-to-t from-black via-black/60 to-transparent p-6">
+          <div className="flex w-full max-w-md flex-col items-end gap-4 sm:flex-row sm:items-end">
+            {/* Preview do próximo */}
+            <div className="flex-1 text-right sm:text-left">
+              <p className="text-xs font-bold uppercase tracking-wider text-gray-400">Próximo episódio em {nextCountdown}s</p>
+              <p className="mt-1 text-lg font-black text-white">{nextEpLabel}</p>
+              <p className="text-sm text-gray-300">{nextEpisode.name}</p>
+            </div>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowNextOverlay(false)}
+                className="rounded-lg border border-white/20 bg-white/10 px-4 py-2.5 text-sm font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/20"
+              >
+                Cancelar
+              </button>
+              <button
+                onClick={goToNextEpisode}
+                className="flex items-center gap-2 rounded-lg bg-white px-5 py-2.5 text-sm font-bold text-black transition-colors hover:bg-gray-200"
+              >
+                <Play size={16} className="fill-current" />
+                Reproduzir agora
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </section>
+
+    {/* Barra de navegação de episódios */}
+    {isSeries && season && episode && (
+      <div className="mt-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3">
+        <div className="flex items-center gap-3">
+          <span className="text-sm font-semibold text-gray-300">
+            Temporada {season}, Episódio {episode}
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          {nextEpisode && (
+            <button
+              onClick={goToNextEpisode}
+              className="flex items-center gap-2 rounded-lg bg-neon-purple/20 border border-neon-purple/30 px-4 py-2 text-sm font-semibold text-white transition-all hover:bg-neon-purple/30"
+            >
+              <span>Próximo: {nextEpLabel}</span>
+              <ChevronRight size={16} />
+            </button>
+          )}
+          {!nextEpisode && (
+            <span className="text-xs text-gray-500">Último episódio</span>
+          )}
+          {/* Botão para mostrar overlay manualmente */}
+          {nextEpisode && !showNextOverlay && (
+            <button
+              onClick={() => { setNextCountdown(15); setShowNextOverlay(true); }}
+              className="rounded-lg border border-white/10 bg-white/5 p-2 text-gray-400 transition-colors hover:bg-white/10 hover:text-white"
+              title="Autoplay próximo episódio"
+            >
+              <SkipForward size={16} />
+            </button>
+          )}
+        </div>
+      </div>
+    )}
 
     {/* Cast info banner */}
     {cast.connected && cast.casting && (
