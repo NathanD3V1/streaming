@@ -83,6 +83,8 @@ app.get('/api/tmdb/search', async (req, res) => res.json(await proxyTmdb('/searc
 app.get('/api/tmdb/movie/:id', async (req, res) => res.json(await proxyTmdb(`/movie/${req.params.id}`, { language: 'pt-BR', append_to_response: 'credits,videos,external_ids,similar,release_dates' })));
 app.get('/api/tmdb/tv/:id', async (req, res) => res.json(await proxyTmdb(`/tv/${req.params.id}`, { language: 'pt-BR', append_to_response: 'credits,videos,external_ids,similar,content_ratings' })));
 app.get('/api/tmdb/tv/:id/season/:num', async (req, res) => res.json(await proxyTmdb(`/tv/${req.params.id}/season/${req.params.num}`, { language: 'pt-BR' })));
+app.get('/api/tmdb/genres', async (_req, res) => res.json(await proxyTmdb('/genre/movie/list', { language: 'pt-BR' })));
+app.get('/api/tmdb/genres-tv', async (_req, res) => res.json(await proxyTmdb('/genre/tv/list', { language: 'pt-BR' })));
 
 app.get('/api/playback/:type/:tmdbId', (req, res) => {
   const type = req.params.type;

@@ -1,10 +1,22 @@
-import { BrowserRouter, Routes, Route } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import Details from './pages/Details';
 import Player from './pages/Player';
 import Search from './pages/Search';
+import { GENRES } from './lib/tmdb';
+
+function GenreCatalog() {
+  const { genreId } = useParams();
+  const genre = GENRES.find((g) => String(g.id) === genreId);
+  return (
+    <Catalog
+      title={genre?.name ?? 'Gênero'}
+      endpoint={`genre/${genreId}`}
+    />
+  );
+}
 
 function App() {
   return (
@@ -17,6 +29,8 @@ function App() {
             <Route path="/filmes" element={<Catalog title="Filmes" endpoint="now-playing" />} />
             <Route path="/series" element={<Catalog title="Séries" endpoint="popular-tv" accent="blue" />} />
             <Route path="/em-alta" element={<Catalog title="Em Alta" endpoint="trending/week" accent="blue" />} />
+            <Route path="/top-rated" element={<Catalog title="Mais Bem Avaliados" endpoint="top-rated" />} />
+            <Route path="/genero/:genreId" element={<GenreCatalog />} />
             <Route path="/buscar" element={<Search />} />
             <Route path="/detalhes/:type/:id" element={<Details />} />
             <Route path="/player/:type/:id" element={<Player />} />

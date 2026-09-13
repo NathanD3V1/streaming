@@ -44,6 +44,12 @@ interface TmdbResponse {
   results?: MediaItem[];
 }
 
+interface TmdbPaginatedResponse {
+  results?: MediaItem[];
+  total_pages?: number;
+  page?: number;
+}
+
 const IMAGE_BASE_URL = 'https://image.tmdb.org/t/p';
 
 export const getTitle = (item: MediaItem) => item.title || item.name || 'Título indisponível';
@@ -73,6 +79,36 @@ export async function getCatalog(path: string, signal?: AbortSignal) {
   
   return (data.results ?? []).filter((item) => item.poster_path || item.backdrop_path);
 }
+
+export async function getCatalogPaginated(path: string, page = 1, signal?: AbortSignal) {
+  const separator = path.includes('?') ? '&' : '?';
+  const response = await fetch(`/api/tmdb/${path}${separator}page=${page}`, { signal });
+  if (!response.ok) throw new Error('Não foi possível carregar o catálogo.');
+
+  const data = (await response.json()) as TmdbPaginatedResponse & { error?: string };
+  if (data.error) throw new Error(data.error);
+
+  return {
+    items: (data.results ?? []).filter((item) => item.poster_path || item.backdrop_path),
+    totalPages: Math.min(data.total_pages ?? 1, 500),
+    currentPage: data.page ?? page,
+  };
+}
+
+export const GENRES: { id: number; name: string; slug: string }[] = [
+  { id: 28, name: 'Ação', slug: 'acao' },
+  { id: 35, name: 'Comédia', slug: 'comedia' },
+  { id: 12, name: 'Aventura', slug: 'aventura' },
+  { id: 27, name: 'Terror', slug: 'terror' },
+  { id: 53, name: 'Suspense', slug: 'suspense' },
+  { id: 878, name: 'Ficção Científica', slug: 'ficcao-cientifica' },
+  { id: 18, name: 'Drama', slug: 'drama' },
+  { id: 16, name: 'Animação', slug: 'animacao' },
+  { id: 10749, name: 'Romance', slug: 'romance' },
+  { id: 80, name: 'Crime', slug: 'crime' },
+  { id: 99, name: 'Documentário', slug: 'documentario' },
+  { id: 14, name: 'Fantasia', slug: 'fantasia' },
+];
 
 export const fallbackReleases: MediaItem[] = [
   {

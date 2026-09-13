@@ -1,22 +1,39 @@
-import { Bell, Menu, Search, User, X } from 'lucide-react';
+import { Bell, ChevronDown, Menu, Search, User, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
+import { GENRES } from '../lib/tmdb';
 
 export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const [isGenreOpen, setIsGenreOpen] = useState(false);
+  const [isMobileGenreOpen, setIsMobileGenreOpen] = useState(false);
   const mobileSearchInput = useRef<HTMLInputElement>(null);
+  const genreDropdownRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setIsMenuOpen(false);
     setIsSearchOpen(false);
+    setIsGenreOpen(false);
+    setIsMobileGenreOpen(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
     if (isSearchOpen) mobileSearchInput.current?.focus();
   }, [isSearchOpen]);
+
+  // Close genre dropdown on outside click
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (genreDropdownRef.current && !genreDropdownRef.current.contains(event.target as Node)) {
+        setIsGenreOpen(false);
+      }
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
 
   const handleSearch = (formData: FormData) => {
     const query = String(formData.get('q') ?? '').trim();
@@ -25,6 +42,8 @@ export default function Navbar() {
 
   const navClass = ({ isActive }: { isActive: boolean }) =>
     `transition-colors hover:text-white ${isActive ? 'text-white' : 'text-gray-300'}`;
+
+  const isGenreActive = location.pathname.startsWith('/genero');
 
   return (
     <header className="fixed top-0 w-full z-50 glass-nav transition-all duration-300">
@@ -40,6 +59,33 @@ export default function Navbar() {
             <NavLink to="/filmes" className={navClass}>Filmes</NavLink>
             <NavLink to="/series" className={navClass}>Séries</NavLink>
             <NavLink to="/em-alta" className={navClass}>Em Alta</NavLink>
+            
+            {/* Genres Dropdown */}
+            <div className="relative" ref={genreDropdownRef}>
+              <button
+                onClick={() => setIsGenreOpen((open) => !open)}
+                className={`flex items-center gap-1 transition-colors hover:text-white ${isGenreActive ? 'text-white' : 'text-gray-300'}`}
+              >
+                Gêneros
+                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isGenreOpen ? 'rotate-180' : ''}`} />
+              </button>
+              
+              {isGenreOpen && (
+                <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-56 rounded-xl border border-white/10 bg-dark-bg/95 p-2 shadow-2xl backdrop-blur-xl">
+                  <div className="grid grid-cols-1 gap-0.5">
+                    {GENRES.map((genre) => (
+                      <Link
+                        key={genre.id}
+                        to={`/genero/${genre.id}`}
+                        className="rounded-lg px-3 py-2 text-sm text-gray-300 transition-colors hover:bg-neon-purple/15 hover:text-white"
+                      >
+                        {genre.name}
+                      </Link>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
           </nav>
         </div>
 
@@ -133,6 +179,28 @@ export default function Navbar() {
             <NavLink to="/filmes" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Filmes</NavLink>
             <NavLink to="/series" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Séries</NavLink>
             <NavLink to="/em-alta" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Em alta</NavLink>
+            
+            {/* Mobile Genres */}
+            <button
+              onClick={() => setIsMobileGenreOpen((open) => !open)}
+              className={`flex items-center justify-between rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isGenreActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}
+            >
+              Gêneros
+              <ChevronDown className={`w-4 h-4 transition-transform ${isMobileGenreOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {isMobileGenreOpen && (
+              <div className="ml-3 grid gap-0.5 border-l-2 border-neon-purple/30 pl-3">
+                {GENRES.map((genre) => (
+                  <Link
+                    key={genre.id}
+                    to={`/genero/${genre.id}`}
+                    className="rounded-lg px-3 py-2 text-sm text-gray-400 transition-colors hover:bg-white/5 hover:text-white"
+                  >
+                    {genre.name}
+                  </Link>
+                ))}
+              </div>
+            )}
           </div>
         </nav>
       )}
