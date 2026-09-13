@@ -139,10 +139,10 @@ export default function Player() {
       const queryTv = isTv ? `&s=${season}&e=${episode}` : '';
       
       const newSources: PlaybackSource[] = [
+        { id: 'warezcdn', name: 'WarezCDN', kind: 'embed', url: `https://warezcdn.sbs/${type === 'tv' ? 'serie' : 'filme'}/${id}${isTv ? `/${season}/${episode}` : ''}`, language: 'PT-BR', subtitles: [] },
         { id: 'vidsrc_to', name: 'VidSrc.to', kind: 'embed', url: `https://vidsrc.to/embed/${type}/${id}${isTv ? `/${season}/${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },
         { id: 'vidsrc_cc', name: 'VidSrc CC', kind: 'embed', url: `https://vidsrc.cc/v2/embed/${type}/${id}${isTv ? `/${season}/${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },
         { id: 'vidsrc_me', name: 'VidSrc', kind: 'embed', url: `https://vidsrc.me/embed/${type}?tmdb=${id}${isTv ? `&season=${season}&ep=${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },
-        { id: 'warezcdn', name: 'WarezCDN', kind: 'embed', url: `https://warezcdn.sbs/${type === 'tv' ? 'serie' : 'filme'}/${id}${isTv ? `/${season}/${episode}` : ''}`, language: 'PT-BR', subtitles: [] },
         { id: 'multiembed', name: 'MultiEmbed', kind: 'embed', url: `https://multiembed.mov/?video_id=${id}&tmdb=1${isTv ? `&s=${season}&e=${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },
         { id: '2embed', name: '2Embed', kind: 'embed', url: isTv ? `https://www.2embed.cc/embedtv/${id}&s=${season}&e=${episode}` : `https://www.2embed.cc/embed/${id}`, language: 'Multi', subtitles: ['PT-BR'] },
         { id: 'embedflix', name: 'EmbedFlix', kind: 'embed', url: `https://embedflix.net/${type === 'tv' ? 'tvshow' : 'movie'}/${id}${isTv ? `/${season}-${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },

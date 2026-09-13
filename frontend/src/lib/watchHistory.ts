@@ -55,26 +55,21 @@ function writeHistory(entries: WatchHistoryEntry[]): void {
  * Se o título já existir, atualiza o timestamp e progresso.
  */
 export function saveToHistory(entry: Omit<WatchHistoryEntry, 'timestamp'>): void {
-  const history = readHistory();
+  let history = readHistory();
 
-  // Gera chave única (id + type + season/episode para séries)
-  const matchIndex = history.findIndex(
-    (h) =>
-      h.id === entry.id &&
-      h.type === entry.type &&
-      h.season === entry.season &&
-      h.episode === entry.episode,
-  );
+  // Filtra removendo todas as entradas anteriores correspondentes
+  // Para séries: remove qualquer episódio da mesma série
+  // Para filmes: match exato
+  history = history.filter((h) => {
+    if (h.id !== entry.id || h.type !== entry.type) return true;
+    if (entry.type === 'tv') return false; // Se for a mesma série, remove
+    return !(h.season === entry.season && h.episode === entry.episode);
+  });
 
   const newEntry: WatchHistoryEntry = {
     ...entry,
     timestamp: Date.now(),
   };
-
-  if (matchIndex >= 0) {
-    // Remove do lugar antigo e coloca no topo
-    history.splice(matchIndex, 1);
-  }
 
   // Coloca no início (mais recente primeiro)
   history.unshift(newEntry);
@@ -115,7 +110,7 @@ export function updateProgress(
  * Filtra títulos que já foram concluídos (>= 95% assistido).
  */
 export function getWatchHistory(): WatchHistoryEntry[] {
-  return readHistory().filter((entry) => {
+  const history = readHistory().filter((entry) => {
     // Se tem dados de progresso, filtra os que terminaram
     if (entry.duration && entry.currentTime) {
       const progress = entry.currentTime / entry.duration;
@@ -124,6 +119,22 @@ export function getWatchHistory(): WatchHistoryEntry[] {
     // Se não tem dados de progresso (embed), mantém
     return true;
   });
+
+  // Garante que não haja duplicatas de séries (caso tenham ficado no localStorage antes da correção)
+  const uniqueHistory: WatchHistoryEntry[] = [];
+  const seenSeriesIds = new Set<number>();
+
+  for (const entry of history) {
+    if (entry.type === 'tv') {
+      if (seenSeriesIds.has(entry.id)) {
+        continue;
+      }
+      seenSeriesIds.add(entry.id);
+    }
+    uniqueHistory.push(entry);
+  }
+
+  return uniqueHistory;
 }
 
 /**
