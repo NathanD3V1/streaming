@@ -988,11 +988,14 @@ body {
         text-overflow: ellipsis;
     }
     #embed-source-bar {
-        top: auto;
-        bottom: 12px;
-        right: 50%;
-        transform: translateX(50%);
-        opacity: 0.7;
+        top: 60px;
+        bottom: auto;
+        right: 12px;
+        transform: none;
+        opacity: 0.8;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        max-width: 85%;
     }
     .embed-source-btn {
         padding: 8px 14px;
