@@ -1,7 +1,8 @@
 import { ArrowLeft, Cast, Captions, LoaderCircle, Play, Radio, Server, Tv, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
-import { getTitle, imageUrl, type MediaItem } from '../lib/tmdb';
+import { getTitle, imageUrl, type MediaItem, type MediaType } from '../lib/tmdb';
+import { saveToHistory } from '../lib/watchHistory';
 import { useCast } from '../lib/useCast';
 import { Plyr } from 'plyr-react';
 import 'plyr/dist/plyr.css';
@@ -27,6 +28,25 @@ export default function Player() {
     fetch(endpoint, { signal: controller.signal }).then((response) => response.ok ? response.json() as Promise<MediaItem> : Promise.reject()).then(setItem).catch(() => setError('Não foi possível carregar os dados do título.'));
     return () => controller.abort();
   }, [id, isSeries]);
+
+  // Salva no histórico "Continuar Assistindo" quando o item é carregado
+  useEffect(() => {
+    if (!item || !id || !type) return;
+    const mediaType = (type === 'tv' ? 'tv' : 'movie') as MediaType;
+    saveToHistory({
+      id: item.id,
+      type: mediaType,
+      title: getTitle(item),
+      poster_path: item.poster_path,
+      backdrop_path: item.backdrop_path,
+      vote_average: item.vote_average,
+      release_date: item.release_date,
+      first_air_date: item.first_air_date,
+      sourceId: sources[activeSource]?.id,
+      season: season ? Number(season) : undefined,
+      episode: episode ? Number(episode) : undefined,
+    });
+  }, [item, id, type, season, episode]);
 
   useEffect(() => {
     const controller = new AbortController();
