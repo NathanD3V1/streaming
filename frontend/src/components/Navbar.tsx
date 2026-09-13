@@ -1,8 +1,22 @@
-import { Bell, Menu, Search, User } from 'lucide-react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Bell, Menu, Search, User, X } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
 
 export default function Navbar() {
   const navigate = useNavigate();
+  const location = useLocation();
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const mobileSearchInput = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setIsMenuOpen(false);
+    setIsSearchOpen(false);
+  }, [location.pathname, location.search]);
+
+  useEffect(() => {
+    if (isSearchOpen) mobileSearchInput.current?.focus();
+  }, [isSearchOpen]);
 
   const handleSearch = (formData: FormData) => {
     const query = String(formData.get('q') ?? '').trim();
@@ -44,7 +58,16 @@ export default function Navbar() {
             />
           </form>
           
-          <button className="text-gray-300 hover:text-white transition-colors sm:hidden">
+          <button
+            type="button"
+            onClick={() => {
+              setIsSearchOpen((isOpen) => !isOpen);
+              setIsMenuOpen(false);
+            }}
+            aria-label={isSearchOpen ? 'Fechar busca' : 'Abrir busca'}
+            aria-expanded={isSearchOpen}
+            className="text-gray-300 hover:text-white transition-colors sm:hidden"
+          >
             <Search className="w-5 h-5" />
           </button>
           
@@ -64,11 +87,55 @@ export default function Navbar() {
             </div>
           </a>
           
-          <button className="md:hidden text-gray-300 hover:text-white">
-            <Menu className="w-6 h-6" />
+          <button
+            type="button"
+            onClick={() => {
+              setIsMenuOpen((isOpen) => !isOpen);
+              setIsSearchOpen(false);
+            }}
+            aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}
+            aria-expanded={isMenuOpen}
+            aria-controls="mobile-navigation"
+            className="md:hidden text-gray-300 hover:text-white"
+          >
+            {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
           </button>
         </div>
       </div>
+
+      {isSearchOpen && (
+        <form
+          className="border-t border-white/10 bg-dark-bg/95 px-4 py-3 sm:hidden"
+          onSubmit={(event) => {
+            event.preventDefault();
+            handleSearch(new FormData(event.currentTarget));
+          }}
+        >
+          <label className="sr-only" htmlFor="mobile-search">Buscar filmes e séries</label>
+          <div className="flex gap-2">
+            <input
+              ref={mobileSearchInput}
+              id="mobile-search"
+              name="q"
+              type="search"
+              placeholder="Buscar filmes, séries..."
+              className="min-w-0 flex-1 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm outline-none placeholder:text-gray-500 focus:border-neon-purple focus:ring-2 focus:ring-neon-purple/50"
+            />
+            <button type="submit" className="rounded-full bg-neon-purple px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-neon-purple/80">Buscar</button>
+          </div>
+        </form>
+      )}
+
+      {isMenuOpen && (
+        <nav id="mobile-navigation" aria-label="Navegação principal" className="border-t border-white/10 bg-dark-bg/95 px-4 py-3 md:hidden">
+          <div className="container mx-auto grid gap-1">
+            <NavLink to="/" end className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Início</NavLink>
+            <NavLink to="/filmes" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Filmes</NavLink>
+            <NavLink to="/series" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Séries</NavLink>
+            <NavLink to="/em-alta" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Em alta</NavLink>
+          </div>
+        </nav>
+      )}
     </header>
   );
 }
