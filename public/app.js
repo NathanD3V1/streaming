@@ -90,8 +90,19 @@ document.addEventListener('DOMContentLoaded', () => {
                 '<span class="hero-badge">Em Alta</span>' +
                 '<h1>' + title + '</h1>' +
                 '<p>' + desc + '</p>' +
-                '<button class="btn-primary hero-play-btn" data-id="' + item.id + '" data-type="' + type + '">' +
-                '<svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Assistir Agora</button>' +
+                '<div class="hero-tags">' +
+                '<span>' + (type === 'tv' ? 'Série' : 'Filme') + '</span> • <span>⭐ ' + (item.vote_average ? item.vote_average.toFixed(1) : 'N/A') + '</span>' +
+                '</div>' +
+                '<div class="hero-actions">' +
+                '<button class="hero-btn-icon hero-info-btn" data-id="' + item.id + '" data-type="' + type + '">' +
+                '<svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="16" x2="12" y2="12"></line><line x1="12" y1="8" x2="12.01" y2="8"></line></svg>' +
+                '<span>Detalhes</span></button>' +
+                '<button class="hero-btn-play hero-play-btn" data-id="' + item.id + '" data-type="' + type + '">' +
+                '<svg width="24" height="24" fill="currentColor" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg> Assistir</button>' +
+                '<button class="hero-btn-icon hero-dl-btn" data-id="' + item.id + '" data-type="' + type + '">' +
+                '<svg width="24" height="24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>' +
+                '<span>Baixar</span></button>' +
+                '</div>' +
                 '</div>';
 
             container.appendChild(slide);
@@ -102,9 +113,15 @@ document.addEventListener('DOMContentLoaded', () => {
             dots.appendChild(dot);
         });
 
-        // Play buttons
-        container.querySelectorAll('.hero-play-btn').forEach(btn => {
-            btn.addEventListener('click', () => openModal(parseInt(btn.dataset.id), btn.dataset.type));
+        // Button events
+        container.querySelectorAll('.hero-play-btn, .hero-info-btn, .hero-dl-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                openModal(parseInt(btn.dataset.id), btn.dataset.type);
+                if (btn.classList.contains('hero-dl-btn')) {
+                    // Slight delay to let modal open then trigger download tab if we had one
+                    // Currently modal handles downloads, so opening it is enough.
+                }
+            });
         });
     }
 
@@ -858,6 +875,55 @@ document.addEventListener('DOMContentLoaded', () => {
         if (el) el.remove();
         try { await fetch('/api/download/' + hash, { method: 'DELETE' }); } catch {}
     }
+
+    // =============================================
+    // BOTTOM NAV (MOBILE)
+    // =============================================
+    const navHome = document.getElementById('nav-home');
+    const navSearchBtn = document.getElementById('nav-search-btn');
+    const navDownloadsBtn = document.getElementById('nav-downloads-btn');
+
+    function resetBottomNav() {
+        if(navHome) navHome.classList.remove('active');
+        if(navSearchBtn) navSearchBtn.classList.remove('active');
+        if(navDownloadsBtn) navDownloadsBtn.classList.remove('active');
+    }
+
+    if(navHome) {
+        navHome.addEventListener('click', (e) => {
+            e.preventDefault();
+            resetBottomNav();
+            navHome.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+    }
+
+    if(navSearchBtn) {
+        navSearchBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            resetBottomNav();
+            navSearchBtn.classList.add('active');
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(() => document.getElementById('search-input').focus(), 300);
+        });
+    }
+
+    if(navDownloadsBtn) {
+        navDownloadsBtn.addEventListener('click', (e) => {
+            e.preventDefault();
+            resetBottomNav();
+            navDownloadsBtn.classList.add('active');
+            downloadPanel.classList.add('open');
+        });
+    }
+
+    // Reset home icon when closing download panel
+    document.getElementById('close-download-panel').addEventListener('click', () => {
+        if(window.innerWidth <= 768) {
+            resetBottomNav();
+            if(navHome) navHome.classList.add('active');
+        }
+    });
 
     // =============================================
     // INITIALIZATION

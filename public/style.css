@@ -771,57 +771,124 @@ body {
 
 /* Tablet and small screens */
 @media (max-width: 768px) {
+    /* Bottom Nav */
+    .bottom-nav {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        width: 100%;
+        height: 60px;
+        background: rgba(18, 18, 18, 0.95);
+        backdrop-filter: blur(10px);
+        display: flex;
+        justify-content: space-around;
+        align-items: center;
+        z-index: 1000;
+        border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    .bottom-nav .nav-item {
+        color: #8c8c8c;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        text-decoration: none;
+        font-size: 0.65rem;
+    }
+    .bottom-nav .nav-item svg { width: 22px; height: 22px; }
+    .bottom-nav .nav-item.active { color: white; }
+
+    /* Hide top nav items on mobile */
+    .header-right { display: none; }
+    
+    body { padding-bottom: 60px; } /* Space for bottom nav */
+
     /* Navbar */
     .navbar {
-        padding: 0 12px;
+        padding: 0 16px;
         height: 56px;
+        background: linear-gradient(to bottom, rgba(0,0,0,0.8) 0%, transparent 100%);
     }
-    .logo { font-size: 1.4rem; }
-    .header-right { gap: 8px; }
-    .search-box {
-        padding: 6px 10px;
-        gap: 6px;
+    .navbar.header-scrolled {
+        background: rgba(0, 0, 0, 0.85);
     }
-    .search-box input {
-        width: 130px;
-        font-size: 0.85rem;
-    }
-    .search-box input::placeholder {
-        font-size: 0.8rem;
-    }
+    .logo { font-size: 1.5rem; }
 
-    /* Hero */
+    /* Hero (Netflix style) */
     .hero-carousel {
-        height: 55vh;
-        min-height: 320px;
+        height: 75vh;
+        min-height: 450px;
+    }
+    .hero-overlay {
+        background: linear-gradient(180deg, rgba(0,0,0,0) 0%, rgba(0,0,0,0.4) 60%, var(--bg-color) 100%);
     }
     .hero-info {
-        max-width: 90%;
-        padding: 0 5% 50px;
+        max-width: 100%;
+        padding: 0 4% 30px;
+        text-align: center;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        width: 100%;
     }
     .hero-info h1 {
-        font-size: 1.8rem;
-        margin-bottom: 10px;
+        font-size: 2.2rem;
+        margin-bottom: 8px;
+        font-family: inherit;
+        font-weight: 800;
+        text-shadow: 2px 2px 4px rgba(0,0,0,0.8);
     }
-    .hero-info p {
-        font-size: 0.85rem;
-        -webkit-line-clamp: 2;
+    .hero-info p { display: none; } /* Hide description on mobile */
+    .hero-badge { display: none; }
+
+    /* Hero Tags */
+    .hero-tags {
+        display: flex;
+        gap: 6px;
+        font-size: 0.8rem;
+        color: #e5e5e5;
         margin-bottom: 16px;
+        align-items: center;
+        font-weight: 500;
     }
-    .hero-badge {
-        font-size: 0.65rem;
-        padding: 3px 8px;
-        margin-bottom: 10px;
+    
+    /* Hero Actions */
+    .hero-actions {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 20px;
+        width: 100%;
     }
-    .hero-play-btn {
-        padding: 8px 18px !important;
-        font-size: 0.9rem !important;
+    .hero-btn-icon {
+        background: transparent;
+        border: none;
+        color: white;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 4px;
+        font-size: 0.75rem;
+        cursor: pointer;
     }
-    .hero-dots { bottom: 16px; gap: 8px; }
-    .dot-indicator { width: 8px; height: 8px; }
+    .hero-btn-play {
+        background: white;
+        color: black;
+        border: none;
+        padding: 8px 24px;
+        border-radius: 4px;
+        font-size: 1rem;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        cursor: pointer;
+    }
+
+    .hero-dots { display: none; } /* Hide dots to match Netflix */
 
     /* Catalog */
-    #catalog-container { margin-top: -30px; }
+    #catalog-container { margin-top: -10px; }
     .catalog-section {
         margin-bottom: 24px;
         padding: 0 12px;
@@ -835,8 +902,8 @@ body {
 
     /* Cards */
     .media-card {
-        flex: 0 0 130px;
-        height: 195px;
+        flex: 0 0 110px;
+        height: 165px;
     }
     .media-card:hover {
         transform: none;
@@ -846,15 +913,13 @@ body {
         transform: scale(0.96);
     }
     .skeleton-card {
-        flex: 0 0 130px;
-        height: 195px;
+        flex: 0 0 110px;
+        height: 165px;
     }
-    .card-overlay {
-        opacity: 1;
-        padding: 20px 8px 8px;
-    }
-    .card-overlay h4 { font-size: 0.75rem; }
-    .card-meta { font-size: 0.65rem; }
+    
+    /* Clean Posters on Mobile */
+    .card-overlay { display: none; } /* Netflix style: only poster */
+    
     .avail-badge {
         font-size: 0.6rem;
         padding: 2px 5px;
@@ -863,12 +928,15 @@ body {
     /* Modal - Full screen on mobile */
     .modal-backdrop {
         align-items: flex-end;
+        z-index: 2000;
     }
     .modal-content {
         width: 100%;
         max-width: 100%;
-        max-height: 95vh;
+        height: 90vh; /* Fixed height for sheet */
+        max-height: 90vh;
         border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        padding-bottom: 60px; /* Space for scrolling past bottom */
     }
     .modal-body {
         flex-direction: column;
