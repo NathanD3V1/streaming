@@ -768,29 +768,376 @@ body {
 #magnet-input:focus { border-color: rgba(255,255,255,0.3); }
 
 /* ========== RESPONSIVE ========== */
+
+/* Tablet and small screens */
 @media (max-width: 768px) {
-    .media-card { flex: 0 0 130px; height: 195px; }
-    .skeleton-card { flex: 0 0 130px; height: 195px; }
-    .hero-carousel { height: 60vh; min-height: 350px; }
-    .hero-info h1 { font-size: 2rem; }
-    .hero-info p { font-size: 0.9rem; }
-    .hero-info { padding: 0 5% 60px; }
-    .navbar { padding: 0 12px; }
-    .search-box input { width: 120px; }
-    .modal-body { flex-direction: column; }
-    .modal-poster-col { flex: none; width: 100%; height: 280px; }
-    .modal-large-poster { border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
-    .modal-info-col { padding: 20px; min-width: auto; }
-    .download-panel { width: 100%; right: -100%; }
-    .search-grid { grid-template-columns: repeat(2, 1fr); }
+    /* Navbar */
+    .navbar {
+        padding: 0 12px;
+        height: 56px;
+    }
+    .logo { font-size: 1.4rem; }
+    .header-right { gap: 8px; }
+    .search-box {
+        padding: 6px 10px;
+        gap: 6px;
+    }
+    .search-box input {
+        width: 130px;
+        font-size: 0.85rem;
+    }
+    .search-box input::placeholder {
+        font-size: 0.8rem;
+    }
+
+    /* Hero */
+    .hero-carousel {
+        height: 55vh;
+        min-height: 320px;
+    }
+    .hero-info {
+        max-width: 90%;
+        padding: 0 5% 50px;
+    }
+    .hero-info h1 {
+        font-size: 1.8rem;
+        margin-bottom: 10px;
+    }
+    .hero-info p {
+        font-size: 0.85rem;
+        -webkit-line-clamp: 2;
+        margin-bottom: 16px;
+    }
+    .hero-badge {
+        font-size: 0.65rem;
+        padding: 3px 8px;
+        margin-bottom: 10px;
+    }
+    .hero-play-btn {
+        padding: 8px 18px !important;
+        font-size: 0.9rem !important;
+    }
+    .hero-dots { bottom: 16px; gap: 8px; }
+    .dot-indicator { width: 8px; height: 8px; }
+
+    /* Catalog */
+    #catalog-container { margin-top: -30px; }
+    .catalog-section {
+        margin-bottom: 24px;
+        padding: 0 12px;
+    }
+    .catalog-section h2 {
+        font-size: 1.1rem;
+        margin-bottom: 10px;
+    }
     .carousel-nav { display: none; }
-    .catalog-section h2 { font-size: 1.1rem; }
+    .carousel-track { gap: 8px; }
+
+    /* Cards */
+    .media-card {
+        flex: 0 0 130px;
+        height: 195px;
+    }
+    .media-card:hover {
+        transform: none;
+        box-shadow: none;
+    }
+    .media-card:active {
+        transform: scale(0.96);
+    }
+    .skeleton-card {
+        flex: 0 0 130px;
+        height: 195px;
+    }
+    .card-overlay {
+        opacity: 1;
+        padding: 20px 8px 8px;
+    }
+    .card-overlay h4 { font-size: 0.75rem; }
+    .card-meta { font-size: 0.65rem; }
+    .avail-badge {
+        font-size: 0.6rem;
+        padding: 2px 5px;
+    }
+
+    /* Modal - Full screen on mobile */
+    .modal-backdrop {
+        align-items: flex-end;
+    }
+    .modal-content {
+        width: 100%;
+        max-width: 100%;
+        max-height: 95vh;
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+    }
+    .modal-body {
+        flex-direction: column;
+    }
+    .modal-poster-col {
+        flex: none;
+        width: 100%;
+        height: 220px;
+    }
+    .modal-large-poster {
+        border-radius: var(--radius-lg) var(--radius-lg) 0 0;
+        height: 100%;
+    }
+    .modal-info-col {
+        padding: 16px;
+        min-width: auto;
+    }
+    .modal-info-col h2 {
+        font-size: 1.4rem;
+        margin-bottom: 8px;
+    }
+    .modal-meta {
+        font-size: 0.8rem;
+        gap: 8px;
+        margin-bottom: 10px;
+    }
+    .modal-genres {
+        margin-bottom: 12px;
+    }
+    .genre-chip {
+        font-size: 0.7rem;
+        padding: 3px 10px;
+    }
+    .modal-description {
+        font-size: 0.85rem;
+        margin-bottom: 12px;
+        display: -webkit-box;
+        -webkit-line-clamp: 4;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .modal-info-col h3 {
+        font-size: 0.85rem;
+        margin-bottom: 8px;
+    }
+    .modal-cast {
+        margin-bottom: 14px;
+        gap: 10px;
+    }
+    .cast-member { flex: 0 0 48px; }
+    .cast-img { width: 40px; height: 40px; }
+    .cast-name { font-size: 0.6rem; max-width: 48px; }
+
+    /* Selects - bigger touch targets */
+    .select-styled {
+        padding: 10px 12px;
+        font-size: 0.82rem;
+        min-height: 42px;
+        -webkit-appearance: none;
+        border-radius: var(--radius-md);
+    }
+    .modal-actions {
+        gap: 8px;
+        margin-bottom: 12px;
+    }
+    .modal-actions .select-styled {
+        flex: 1;
+        min-width: 0;
+    }
+
+    /* Buttons - bigger for touch */
+    .modal-buttons {
+        gap: 8px;
+    }
+    .btn-primary, .btn-outlined {
+        padding: 12px 20px;
+        font-size: 0.9rem;
+        flex: 1;
+        min-width: 0;
+        border-radius: var(--radius-md);
+    }
+
+    /* Episodes */
+    .episode-list {
+        max-height: 250px;
+    }
+    .episode-card {
+        padding: 6px;
+        gap: 10px;
+    }
+    .episode-thumb {
+        width: 80px;
+        height: 45px;
+    }
+    .episode-info div:first-child {
+        font-size: 0.8rem !important;
+    }
+    .episode-info div:last-child {
+        font-size: 0.7rem !important;
+    }
+
+    /* TV Controls */
+    #tv-controls .select-styled {
+        width: 100%;
+    }
+
+    /* Player */
+    .player-header {
+        padding: 12px 16px;
+        padding-top: max(12px, env(safe-area-inset-top));
+        gap: 10px;
+    }
+    .player-header h3 {
+        font-size: 0.85rem;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    #embed-source-bar {
+        top: auto;
+        bottom: 12px;
+        right: 50%;
+        transform: translateX(50%);
+        opacity: 0.7;
+    }
+    .embed-source-btn {
+        padding: 8px 14px;
+        font-size: 11px;
+    }
+    .status-text {
+        font-size: 0.85rem;
+        padding: 0 20px;
+        text-align: center;
+    }
+    .torrent-stats {
+        font-size: 0.75rem;
+        text-align: center;
+        padding: 0 20px;
+    }
+    .spinner {
+        width: 40px;
+        height: 40px;
+    }
+
+    /* Download Panel */
+    .download-panel {
+        width: 100%;
+        right: -100%;
+        padding: 16px;
+    }
+
+    /* Search */
+    .search-grid {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 10px;
+    }
+    #search-results-section {
+        padding: 70px 12px 30px;
+    }
+    #search-results-section h2 {
+        font-size: 1.2rem;
+        margin-bottom: 14px;
+    }
+
+    /* Magnet Input */
+    .custom-torrent {
+        padding: 16px;
+        margin: 0 0 0 0;
+        border-radius: var(--radius-md);
+    }
+    .magnet-input-group {
+        flex-direction: column;
+        gap: 8px;
+    }
+    #magnet-input {
+        font-size: 0.85rem;
+        padding: 12px;
+    }
 }
 
+/* Small phones */
 @media (max-width: 480px) {
+    .navbar { height: 50px; }
+    .logo { font-size: 1.2rem; }
+    .search-box input { width: 90px; font-size: 0.8rem; }
+    .search-box { padding: 5px 8px; }
+
+    .hero-carousel {
+        height: 50vh;
+        min-height: 280px;
+    }
+    .hero-info h1 { font-size: 1.5rem; }
+    .hero-info p { font-size: 0.8rem; -webkit-line-clamp: 2; }
+    .hero-info { padding: 0 4% 40px; }
+
     .media-card { flex: 0 0 110px; height: 165px; }
     .skeleton-card { flex: 0 0 110px; height: 165px; }
-    .hero-info h1 { font-size: 1.6rem; }
-    .logo { font-size: 1.4rem; }
-    .search-box input { width: 100px; }
+    .card-overlay h4 { font-size: 0.7rem; }
+    .avail-badge { font-size: 0.55rem; padding: 2px 4px; top: 4px; right: 4px; }
+
+    .modal-poster-col { height: 180px; }
+    .modal-info-col { padding: 14px; }
+    .modal-info-col h2 { font-size: 1.2rem; }
+    .modal-description {
+        -webkit-line-clamp: 3;
+        font-size: 0.8rem;
+    }
+    .modal-actions {
+        flex-direction: column;
+    }
+    .modal-actions .select-styled {
+        width: 100%;
+    }
+    .modal-buttons {
+        flex-direction: column;
+    }
+    .btn-primary, .btn-outlined {
+        width: 100%;
+        padding: 14px;
+    }
+
+    .search-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 8px;
+    }
+
+    .episode-thumb { width: 65px; height: 37px; }
+
+    .player-header h3 { font-size: 0.8rem; max-width: 60vw; }
+
+    .embed-source-btn { padding: 6px 10px; font-size: 10px; }
+}
+
+/* Extra small phones */
+@media (max-width: 360px) {
+    .logo { font-size: 1rem; }
+    .search-box input { width: 70px; }
+    .hero-info h1 { font-size: 1.3rem; }
+    .media-card { flex: 0 0 95px; height: 143px; }
+    .skeleton-card { flex: 0 0 95px; height: 143px; }
+    .modal-info-col h2 { font-size: 1.1rem; }
+}
+
+/* Landscape phones */
+@media (max-height: 500px) and (orientation: landscape) {
+    .hero-carousel { height: 100vh; min-height: auto; }
+    .hero-info { padding-bottom: 30px; }
+    .hero-info h1 { font-size: 1.5rem; }
+    .modal-content { max-height: 100vh; }
+    .modal-poster-col { display: none; }
+    .player-header { padding: 6px 12px; }
+    .player-header h3 { font-size: 0.8rem; }
+}
+
+/* Touch device improvements */
+@media (hover: none) and (pointer: coarse) {
+    .media-card:hover {
+        transform: none;
+        box-shadow: none;
+    }
+    .media-card:active {
+        transform: scale(0.96);
+        transition: transform 0.1s ease;
+    }
+    .card-overlay { opacity: 1; }
+    .carousel-nav { display: none; }
+    .modal-close {
+        width: 40px;
+        height: 40px;
+        font-size: 18px;
+    }
 }
