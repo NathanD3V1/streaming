@@ -1,42 +1,42 @@
-# CNPJOTO Streaming 🚀
+# CNPJOTO Streaming
 
-Plataforma de streaming de alto desempenho que permite assistir a filmes e séries diretamente via torrent, sem a necessidade de download completo prévio.
+Interface de catálogo e reprodução para um acervo autorizado. O projeto usa o TMDB apenas para metadados e só apresenta fontes registradas pelo administrador.
 
-## ✨ Funcionalidades
+## O que está pronto
 
-- **Streaming Sequencial**: Inicia a reprodução quase instantaneamente usando a tecnologia WebTorrent.
-- **Interface Premium**: Design moderno e responsivo focado na experiência do usuário.
-- **Vasta Biblioteca**: Integração com a API do TMDB para metadados detalhados.
-- **Motores de Busca**: Utiliza os addons Torrentio e Brazuca Torrents do Stremio para encontrar os melhores links.
-- **Foco em Conteúdo Dublado**: Prioridade inteligente para fontes em Português (Brasil).
-- **Player Customizado**: Otimizado para navegação desktop e mobile.
+- Catálogo, busca, páginas de detalhes e seleção de episódios em pt-BR.
+- Player único para vídeo direto, embed de parceiro e torrent do próprio acervo.
+- Indicação visível de idioma de áudio e legendas de cada fonte.
+- Catálogo privado com confirmação explícita de direitos para cada título.
+- Sem descoberta ou inclusão automática de fontes públicas.
 
-## 🛠️ Tecnologias Utilizadas
+## Configuração
 
-- [Node.js](https://nodejs.org/)
-- [Express](https://expressjs.com/)
-- [WebTorrent](https://webtorrent.io/)
-- [TMDB API](https://www.themoviedb.org/documentation/api)
+1. Copie `backend/.env.example` para `backend/.env` e informe sua chave do TMDB em `TMDB_API_KEY`.
+2. Copie `backend/config/authorized-streams.example.json` para `backend/config/authorized-streams.json`.
+3. Cadastre somente URLs, embeds ou magnets para os quais sua organização possui os direitos de exibição. Cada entrada precisa de `rightsConfirmed: true`.
+4. Em cada fonte, use `language: "pt-BR"` quando ela tiver áudio brasileiro; informe as legendas disponíveis em `subtitles`.
 
-## 🚀 Como Executar
+O catálogo é relido a cada consulta, portanto uma alteração no JSON não exige reiniciar o servidor. IDs repetidos de fonte não devem ser usados.
 
-1. Clone o repositório:
-   ```bash
-   git clone <repo-url>
-   ```
-2. Instale as dependências:
-   ```bash
-   npm install
-   ```
-3. Inicie o servidor:
-   ```bash
-   npm start
-   ```
-4. Acesse no navegador:
-   ```
-   http://localhost:3000
-   ```
+## Rodar localmente
 
-## 📝 Licença
+```bash
+npm install
+npm run dev
+```
 
-Este projeto está sob a licença ISC.
+Para gerar a versão de produção:
+
+```bash
+npm run build
+npm start
+```
+
+O servidor publica a interface já compilada quando `frontend/dist` existe.
+
+## Formatos de fonte
+
+- `file`: URL direta HTTPS/HTTP de MP4, WebM ou MOV com CORS habilitado pelo servidor de mídia.
+- `embed`: URL HTTPS/HTTP do player de um parceiro autorizado que aceite incorporação.
+- `torrent`: magnet cadastrado manualmente para obra que a organização tenha autorização para distribuir. O servidor não descobre nem complementa magnets.

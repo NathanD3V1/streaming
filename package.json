@@ -1,12 +1,14 @@
 {
   "name": "streming",
   "version": "1.0.0",
-  "description": "",
+  "description": "Plataforma de streaming de alto desempenho que permite assistir a filmes e séries diretamente via torrent, sem a necessidade de download completo prévio.",
   "main": "index.js",
   "scripts": {
-    "start": "node server.js",
-    "dev": "node --watch server.js",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "dev": "concurrently \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "cd backend && npm run build && cd ../frontend && npm run build",
+    "start": "cd backend && npm start"
   },
   "keywords": [],
   "author": "",
@@ -17,5 +19,16 @@
     "cors": "^2.8.6",
     "express": "^5.2.1",
     "webtorrent": "^2.8.5"
-  }
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.5"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/NathanD3V1/streaming.git"
+  },
+  "bugs": {
+    "url": "https://github.com/NathanD3V1/streaming/issues"
+  },
+  "homepage": "https://github.com/NathanD3V1/streaming#readme"
 }

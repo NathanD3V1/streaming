@@ -1,0 +1,36 @@
+{
+  "titles": [
+    {
+      "tmdbId": 12345,
+      "type": "movie",
+      "rightsConfirmed": true,
+      "sources": [
+        {
+          "id": "meu-filme-ptbr",
+          "name": "Acervo licenciado — pt-BR",
+          "kind": "file",
+          "url": "https://media.seu-dominio.example/meu-filme.mp4",
+          "language": "pt-BR",
+          "subtitles": ["pt-BR"]
+        }
+      ]
+    },
+    {
+      "tmdbId": 67890,
+      "type": "tv",
+      "season": 1,
+      "episode": 1,
+      "rightsConfirmed": true,
+      "sources": [
+        {
+          "id": "minha-serie-s01e01",
+          "name": "Servidor parceiro — pt-BR",
+          "kind": "embed",
+          "url": "https://player.seu-dominio.example/serie/s01/e01",
+          "language": "pt-BR",
+          "subtitles": ["pt-BR"]
+        }
+      ]
+    }
+  ]
+}

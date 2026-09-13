@@ -1,0 +1,92 @@
+import { ArrowLeft, Captions, LoaderCircle, Play, Radio, Server } from 'lucide-react';
+import { useEffect, useState } from 'react';
+import { Link, useParams, useSearchParams } from 'react-router-dom';
+import { getTitle, type MediaItem } from '../lib/tmdb';
+import { Plyr } from 'plyr-react';
+import 'plyr/dist/plyr.css';
+
+type PlaybackSource = { id: string; name: string; kind: 'embed' | 'file' | 'torrent'; url: string; language: string; subtitles: string[] };
+
+export default function Player() {
+  const { type, id } = useParams();
+  const [params] = useSearchParams();
+  const season = params.get('season');
+  const episode = params.get('episode');
+  const isSeries = type === 'tv';
+  const [item, setItem] = useState<MediaItem | null>(null);
+  const [sources, setSources] = useState<PlaybackSource[]>([]);
+  const [activeSource, setActiveSource] = useState(0);
+  const [status, setStatus] = useState('Carregando player...');
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    const controller = new AbortController();
+    const endpoint = isSeries ? `/api/tmdb/tv/${id}` : `/api/tmdb/movie/${id}`;
+    fetch(endpoint, { signal: controller.signal }).then((response) => response.ok ? response.json() as Promise<MediaItem> : Promise.reject()).then(setItem).catch(() => setError('Não foi possível carregar os dados do título.'));
+    return () => controller.abort();
+  }, [id, isSeries]);
+
+  useEffect(() => {
+    const controller = new AbortController();
+    if (isSeries && (!season || !episode)) {
+      setError('Escolha uma temporada e um episódio antes de reproduzir.');
+      return;
+    }
+    
+    setError('');
+    setStatus('Buscando fontes autorizadas...');
+    
+    // Simulate API fetch delay
+    setTimeout(() => {
+      const isTv = type === 'tv';
+      const urlTv = isTv ? `/${season}/${episode}` : '';
+      const queryTv = isTv ? `&s=${season}&e=${episode}` : '';
+      
+      const newSources: PlaybackSource[] = [
+        { id: 'vidsrc_to', name: 'VidSrc.to', kind: 'embed', url: `https://vidsrc.to/embed/${type}/${id}${isTv ? `/${season}/${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },
+        { id: 'vidsrc_cc', name: 'VidSrc CC', kind: 'embed', url: `https://vidsrc.cc/v2/embed/${type}/${id}${isTv ? `/${season}/${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },
+        { id: 'vidsrc_me', name: 'VidSrc', kind: 'embed', url: `https://vidsrc.me/embed/${type}?tmdb=${id}${isTv ? `&season=${season}&ep=${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },
+        { id: 'warezcdn', name: 'WarezCDN', kind: 'embed', url: `https://warezcdn.sbs/${type === 'tv' ? 'serie' : 'filme'}/${id}${isTv ? `/${season}/${episode}` : ''}`, language: 'PT-BR', subtitles: [] },
+        { id: 'multiembed', name: 'MultiEmbed', kind: 'embed', url: `https://multiembed.mov/?video_id=${id}&tmdb=1${isTv ? `&s=${season}&e=${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },
+        { id: '2embed', name: '2Embed', kind: 'embed', url: isTv ? `https://www.2embed.cc/embedtv/${id}&s=${season}&e=${episode}` : `https://www.2embed.cc/embed/${id}`, language: 'Multi', subtitles: ['PT-BR'] },
+        { id: 'embedflix', name: 'EmbedFlix', kind: 'embed', url: `https://embedflix.net/${type === 'tv' ? 'tvshow' : 'movie'}/${id}${isTv ? `/${season}-${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },
+        { id: 'moviee', name: 'Moviee', kind: 'embed', url: `https://moviee.tv/embed/${type}/${id}${isTv ? `/${season}/${episode}` : ''}`, language: 'Multi', subtitles: [] },
+        { id: 'brazuca', name: 'Brazuca', kind: 'embed', url: `https://brazuca.com/embed/${type}/${id}${urlTv}`, language: 'Dublado', subtitles: [] },
+        { id: 'imbl', name: 'IMBL', kind: 'embed', url: `https://imbl.com/embed/${type}/${id}${urlTv}`, language: 'Multi', subtitles: ['PT-BR'] },
+        { id: 'torrent', name: 'Torrent P2P', kind: 'torrent', url: `/stream?tmdbId=${id}&type=${type}${queryTv}`, language: 'Original', subtitles: ['PT-BR'] }
+      ];
+      
+      setSources(newSources);
+      setActiveSource(0);
+      setStatus('');
+    }, 500);
+
+    return () => controller.abort();
+  }, [episode, id, isSeries, season, type]);
+
+  const title = item ? getTitle(item) : 'Carregando...';
+  const backPath = item ? `/detalhes/${isSeries ? 'tv' : 'movie'}/${item.id}` : '/';
+  const source = sources[activeSource];
+
+  return <main className="min-h-screen bg-black px-4 py-5 text-white md:px-8"><div className="mx-auto max-w-6xl">
+    <Link to={backPath} className="mb-5 inline-flex items-center gap-2 font-semibold text-gray-200 transition-colors hover:text-white"><ArrowLeft size={20} /> Voltar</Link>
+    <h1 className="mb-5 text-lg font-black md:text-xl">{title}{isSeries && season && episode ? ` — S${season.padStart(2, '0')}E${episode.padStart(2, '0')}` : ''}</h1>
+    <section className="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-[#111] shadow-2xl">
+      {source?.kind === 'embed' && <iframe title={`Player: ${title}`} src={source.url} className="h-full w-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen onLoad={() => setStatus('')} />}
+      {source && source.kind !== 'embed' && (
+        <Plyr 
+          source={{
+            type: 'video',
+            sources: [{ src: source.url, type: 'video/mp4' }]
+          }}
+          options={{
+            autoplay: true,
+            controls: ['play-large', 'play', 'progress', 'current-time', 'mute', 'volume', 'captions', 'settings', 'pip', 'airplay', 'fullscreen'],
+          }}
+        />
+      )}
+      {(status || error) && <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/75 p-6 text-center">{status && <><LoaderCircle className="mb-3 animate-spin text-neon-blue" size={30} /><p>{status}</p></>}{error && <><p className="font-semibold text-red-200">{error}</p><Link to={backPath} className="mt-4 rounded-full border border-white/25 px-4 py-2 text-sm hover:bg-white/10">Voltar aos detalhes</Link></>}</div>}
+    </section>
+    {source && <section className="mt-5 flex flex-wrap items-center gap-3"><span className="inline-flex items-center gap-2 text-sm text-gray-300"><Server size={16} /> {source.name}</span><span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">Áudio: {source.language}</span>{source.subtitles.length > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold"><Captions size={14} /> Legendas: {source.subtitles.join(', ')}</span>}{sources.length > 1 && <div className="ml-auto flex flex-wrap gap-2">{sources.map((entry, index) => <button key={entry.id} onClick={() => { setActiveSource(index); setError(''); setStatus('Trocando de fonte...'); }} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${activeSource === index ? 'border-neon-purple bg-neon-purple/20' : 'border-white/20 bg-white/5 hover:bg-white/10'}`}>{entry.kind === 'embed' ? <Radio className="mr-1 inline" size={13} /> : <Play className="mr-1 inline" size={13} />}{entry.name}</button>)}</div>}</section>}
+  </div></main>;
+}
