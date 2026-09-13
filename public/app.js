@@ -514,6 +514,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.getElementById('modal-play-btn').addEventListener('click', () => {
         if (!currentModalData) return;
 
+        const mode = document.getElementById('mode-selector').value;
         const lang = document.getElementById('lang-selector').value;
         const quality = document.getElementById('quality-selector').value;
         const title = currentModalData.title || currentModalData.name || '';
@@ -521,30 +522,113 @@ document.addEventListener('DOMContentLoaded', () => {
         // Save history
         saveHistory(currentModalData.id, currentModalType, title, currentModalData.poster_path);
 
-        if (currentModalType === 'tv') {
-            const sel = document.querySelector('.episode-card.selected');
-            if (!sel) { alert('Selecione um episódio primeiro!'); return; }
-            const s = sel.dataset.s;
-            const e = sel.dataset.e;
-            startPlayer(title + ' - S' + s.padStart(2, '0') + 'E' + e.padStart(2, '0'),
-                '/play-series?seriesName=' + encodeURIComponent(title) + '&season=' + s + '&episode=' + e + '&quality=' + quality + '&lang=' + lang);
+        if (mode === 'embed') {
+            // EMBED MODE - instant playback via iframe
+            if (currentModalType === 'tv') {
+                const sel = document.querySelector('.episode-card.selected');
+                if (!sel) { alert('Selecione um episódio primeiro!'); return; }
+                const s = sel.dataset.s;
+                const e = sel.dataset.e;
+                startEmbedPlayer(title + ' - S' + s.padStart(2, '0') + 'E' + e.padStart(2, '0'),
+                    `/api/embed/tv/${currentModalData.id}/${s}/${e}`);
+            } else {
+                startEmbedPlayer(title, `/api/embed/movie/${currentModalData.id}`);
+            }
         } else {
-            startPlayer(title,
-                '/play/' + currentModalData.id + '?quality=' + quality + '&lang=' + lang);
+            // TORRENT MODE - P2P streaming
+            if (currentModalType === 'tv') {
+                const sel = document.querySelector('.episode-card.selected');
+                if (!sel) { alert('Selecione um episódio primeiro!'); return; }
+                const s = sel.dataset.s;
+                const e = sel.dataset.e;
+                startPlayer(title + ' - S' + s.padStart(2, '0') + 'E' + e.padStart(2, '0'),
+                    '/play-series?seriesName=' + encodeURIComponent(title) + '&season=' + s + '&episode=' + e + '&quality=' + quality + '&lang=' + lang);
+            } else {
+                startPlayer(title,
+                    '/play/' + currentModalData.id + '?quality=' + quality + '&lang=' + lang);
+            }
         }
     });
 
     // =============================================
-    // VIDEO PLAYER (PLYR)
+    // VIDEO PLAYER (PLYR + EMBED)
     // =============================================
     let plyrInstance = null;
     const playerSection = document.getElementById('player-section');
     const videoEl = document.getElementById('video-player');
+    const embedEl = document.getElementById('embed-player');
+    const embedSourceBar = document.getElementById('embed-source-bar');
+
+    function startEmbedPlayer(title, embedApiUrl) {
+        modal.classList.remove('open');
+        playerSection.style.display = 'flex';
+        document.body.style.overflow = 'hidden';
+
+        document.getElementById('player-title').textContent = title;
+        document.getElementById('buffering-overlay').style.display = 'flex';
+        document.getElementById('torrent-status-text').textContent = 'Carregando player...';
+        document.getElementById('torrent-stats').textContent = '';
+
+        // Hide video, show iframe
+        videoEl.style.display = 'none';
+        embedEl.style.display = 'block';
+        embedSourceBar.style.display = 'flex';
+        embedSourceBar.innerHTML = '';
+
+        fetch(embedApiUrl)
+            .then(r => r.json())
+            .then(data => {
+                if (!data.embeds || data.embeds.length === 0) {
+                    document.getElementById('torrent-status-text').textContent = '❌ Nenhuma fonte embed disponível para este título.';
+                    return;
+                }
+
+                // Load first embed
+                embedEl.src = data.embeds[0].url;
+                document.getElementById('buffering-overlay').style.display = 'none';
+
+                // Create source switch buttons
+                data.embeds.forEach((embed, i) => {
+                    const btn = document.createElement('button');
+                    btn.textContent = embed.name;
+                    btn.className = 'embed-source-btn' + (i === 0 ? ' active' : '');
+                    btn.style.cssText = 'padding:6px 12px; border:1px solid rgba(255,255,255,0.3); border-radius:6px; background:' + (i === 0 ? 'rgba(229,9,20,0.9)' : 'rgba(0,0,0,0.7)') + '; color:#fff; cursor:pointer; font-size:12px; backdrop-filter:blur(10px);';
+                    btn.addEventListener('click', () => {
+                        embedEl.src = embed.url;
+                        embedSourceBar.querySelectorAll('.embed-source-btn').forEach(b => {
+                            b.style.background = 'rgba(0,0,0,0.7)';
+                            b.classList.remove('active');
+                        });
+                        btn.style.background = 'rgba(229,9,20,0.9)';
+                        btn.classList.add('active');
+                    });
+                    embedSourceBar.appendChild(btn);
+                });
+            })
+            .catch(err => {
+                console.error('[EMBED ERROR]', err);
+                document.getElementById('torrent-status-text').textContent = '❌ Erro ao carregar fonte embed: ' + (err.message || 'Erro desconhecido');
+                document.getElementById('torrent-stats').textContent = 'Tente o modo Torrent P2P.';
+            });
+
+        // Handle iframe load errors
+        embedEl.onerror = () => {
+            document.getElementById('buffering-overlay').style.display = 'flex';
+            document.getElementById('torrent-status-text').textContent = '❌ Fonte embed indisponível.';
+            document.getElementById('torrent-stats').textContent = 'Tente trocar a fonte ou usar Torrent P2P.';
+        };
+    }
 
     function startPlayer(title, streamUrl) {
         modal.classList.remove('open');
         playerSection.style.display = 'flex';
         document.body.style.overflow = 'hidden';
+
+        // Ensure embed is hidden and video is shown
+        embedEl.style.display = 'none';
+        embedEl.src = '';
+        embedSourceBar.style.display = 'none';
+        videoEl.style.display = 'block';
 
         document.getElementById('player-title').textContent = title;
         document.getElementById('buffering-overlay').style.display = 'flex';
@@ -566,7 +650,7 @@ document.addEventListener('DOMContentLoaded', () => {
         // Use fetch to check if stream endpoint responds before setting src
         // This lets us catch HTTP errors (404, 504, 500) that <video> would silently ignore
         const controller = new AbortController();
-        const fetchTimeout = setTimeout(() => controller.abort(), 90000); // 90s frontend timeout
+        const fetchTimeout = setTimeout(() => controller.abort(), 200000); // 200s frontend timeout (backend tem 180s)
 
         document.getElementById('torrent-status-text').textContent = 'Buscando fontes e buffering...';
 
@@ -634,6 +718,12 @@ document.addEventListener('DOMContentLoaded', () => {
         videoEl.pause();
         videoEl.removeAttribute('src');
         videoEl.load();
+        // Clean up embed
+        embedEl.src = '';
+        embedEl.style.display = 'none';
+        embedSourceBar.style.display = 'none';
+        embedSourceBar.innerHTML = '';
+        videoEl.style.display = 'block';
     });
 
     // =============================================

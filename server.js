@@ -83,6 +83,65 @@ app.get('/api/tmdb/movie/:id', async (req, res) => res.json(await proxyTmdb(`/mo
 app.get('/api/tmdb/tv/:id', async (req, res) => res.json(await proxyTmdb(`/tv/${req.params.id}`, { language: 'pt-BR', append_to_response: 'credits,videos,external_ids,similar' })));
 app.get('/api/tmdb/tv/:id/season/:num', async (req, res) => res.json(await proxyTmdb(`/tv/${req.params.id}/season/${req.params.num}`, { language: 'pt-BR' })));
 
+// =============================================
+// EMBED SOURCES (método primário - instantâneo)
+// =============================================
+const EMBED_PROVIDERS = [
+    {
+        name: 'VidSrc',
+        movieUrl: (imdbId) => `https://vidsrc.in/embed/movie/${imdbId}`,
+        tvUrl: (imdbId, s, e) => `https://vidsrc.in/embed/tv/${imdbId}/${s}/${e}`,
+    },
+    {
+        name: '2Embed',
+        movieUrl: (imdbId) => `https://www.2embed.cc/embed/${imdbId}`,
+        tvUrl: (imdbId, s, e) => `https://www.2embed.cc/embedtv/${imdbId}&s=${s}&e=${e}`,
+    },
+    {
+        name: '2Embed.skin',
+        movieUrl: (imdbId) => `https://www.2embed.skin/embed/${imdbId}`,
+        tvUrl: (imdbId, s, e) => `https://www.2embed.skin/embedtv/${imdbId}&s=${s}&e=${e}`,
+    },
+];
+
+app.get('/api/embed/movie/:tmdbId', async (req, res) => {
+    try {
+        const tmdbId = req.params.tmdbId;
+        let tmdbData = await proxyTmdb(`/movie/${tmdbId}`, { language: 'pt-BR' });
+        let imdbId = tmdbData?.imdb_id;
+        if (!imdbId) {
+            const extIds = await proxyTmdb(`/movie/${tmdbId}/external_ids`);
+            imdbId = extIds?.imdb_id;
+        }
+        if (!imdbId) return res.status(404).json({ error: 'IMDB ID não encontrado' });
+
+        const embeds = EMBED_PROVIDERS.map(p => ({
+            name: p.name,
+            url: p.movieUrl(imdbId),
+        }));
+        res.json({ imdbId, embeds });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
+app.get('/api/embed/tv/:tmdbId/:season/:episode', async (req, res) => {
+    try {
+        const { tmdbId, season, episode } = req.params;
+        const extIds = await proxyTmdb(`/tv/${tmdbId}/external_ids`);
+        const imdbId = extIds?.imdb_id;
+        if (!imdbId) return res.status(404).json({ error: 'IMDB ID não encontrado' });
+
+        const embeds = EMBED_PROVIDERS.map(p => ({
+            name: p.name,
+            url: p.tvUrl(imdbId, season, episode),
+        }));
+        res.json({ imdbId, embeds });
+    } catch (e) {
+        res.status(500).json({ error: e.message });
+    }
+});
+
 async function injectTorrent(client, hash, magnetURI, req, res, isDownload = false) {
     if (client.torrents.length > 20) {
         for (let t of client.torrents) {
@@ -105,7 +164,7 @@ async function injectTorrent(client, hash, magnetURI, req, res, isDownload = fal
                         console.log(`[TIMEOUT] Torrent existente não ficou pronto a tempo: ${hash}`);
                         res.status(504).send('Timeout: torrent não conseguiu conectar. Tente novamente.');
                     }
-                }, 60000);
+                }, 180000);
                 existing.on('ready', () => {
                     clearTimeout(readyTimeout);
                     if (!res.headersSent) handleTorrent(existing, req, res);
@@ -136,10 +195,10 @@ async function injectTorrent(client, hash, magnetURI, req, res, isDownload = fal
         torrentTimeout = setTimeout(() => {
             if (!responded && !res.headersSent) {
                 responded = true;
-                console.log(`[TIMEOUT] Torrent não ficou pronto em 60s: ${hash}`);
+                console.log(`[TIMEOUT] Torrent não ficou pronto em 180s: ${hash}`);
                 res.status(504).send('Timeout: não foi possível conectar ao torrent. Sem seeders ou rede lenta.');
             }
-        }, 60000);
+        }, 180000);
     }
 
     const onReady = (torrent) => {

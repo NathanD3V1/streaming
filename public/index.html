@@ -197,10 +197,13 @@
             </div>
             <div class="video-container" id="video-wrapper">
                 <video id="video-player" playsinline controls></video>
+                <iframe id="embed-player" style="display:none;" allowfullscreen allow="autoplay; encrypted-media; fullscreen; picture-in-picture"></iframe>
                 <div id="buffering-overlay" style="display: none;">
                     <div class="spinner"></div>
                     <div class="status-text" id="torrent-status-text">Conectando...</div>
                     <div class="torrent-stats" id="torrent-stats"></div>
+                </div>
+                <div id="embed-source-bar">
                 </div>
             </div>
             
@@ -243,6 +246,10 @@
                     </div>
 
                     <div class="modal-actions">
+                        <select id="mode-selector" class="select-styled" title="Modo de reprodução">
+                            <option value="embed">🌐 Embed (Instantâneo)</option>
+                            <option value="torrent">🔗 Torrent P2P</option>
+                        </select>
                         <select id="lang-selector" class="select-styled">
                             <option value="dub">Dublado</option>
                             <option value="sub">Legendado</option>
