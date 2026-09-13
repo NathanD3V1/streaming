@@ -88,17 +88,22 @@ app.get('/api/tmdb/tv/:id/season/:num', async (req, res) => res.json(await proxy
 // =============================================
 const EMBED_PROVIDERS = [
     {
-        name: 'VidSrc',
+        name: 'WarezCDN (PT-BR)',
+        movieUrl: (imdbId) => `https://embed.warezcdn.net/filme/${imdbId}`,
+        tvUrl: (imdbId, s, e) => `https://embed.warezcdn.net/serie/${imdbId}/${s}/${e}`,
+    },
+    {
+        name: 'VidSrc (Global)',
         movieUrl: (imdbId) => `https://vidsrc.in/embed/movie/${imdbId}`,
         tvUrl: (imdbId, s, e) => `https://vidsrc.in/embed/tv/${imdbId}/${s}/${e}`,
     },
     {
-        name: '2Embed',
+        name: '2Embed (Global)',
         movieUrl: (imdbId) => `https://www.2embed.cc/embed/${imdbId}`,
         tvUrl: (imdbId, s, e) => `https://www.2embed.cc/embedtv/${imdbId}&s=${s}&e=${e}`,
     },
     {
-        name: '2Embed.skin',
+        name: '2Embed.skin (Global)',
         movieUrl: (imdbId) => `https://www.2embed.skin/embed/${imdbId}`,
         tvUrl: (imdbId, s, e) => `https://www.2embed.skin/embedtv/${imdbId}&s=${s}&e=${e}`,
     },

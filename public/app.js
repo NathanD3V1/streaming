@@ -463,6 +463,23 @@ document.addEventListener('DOMContentLoaded', () => {
             if (valid.length > 0) loadEpisodes(id, valid[0].season_number);
             seasonSel.onchange = () => loadEpisodes(id, parseInt(seasonSel.value));
         }
+
+        // Mode selector logic
+        const modeSel = document.getElementById('mode-selector');
+        const langSel = document.getElementById('lang-selector');
+        const qualSel = document.getElementById('quality-selector');
+        
+        const updateModeUI = () => {
+            if (modeSel.value === 'embed') {
+                langSel.style.display = 'none';
+                qualSel.style.display = 'none';
+            } else {
+                langSel.style.display = 'inline-block';
+                qualSel.style.display = 'inline-block';
+            }
+        };
+        modeSel.onchange = updateModeUI;
+        updateModeUI(); // initial state
     };
 
     async function loadEpisodes(tvId, seasonNum) {
