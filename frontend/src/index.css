@@ -39,3 +39,111 @@ body {
 .glass-nav {
   @apply bg-dark-bg/80 backdrop-blur-md border-b border-white/10;
 }
+
+/* Detalhes natalinos — mantêm a paleta neon e só acrescentam um clima sazonal. */
+.brand-lockup {
+  position: relative;
+}
+
+.brand-santa-hat {
+  position: absolute;
+  top: -0.47rem;
+  left: -0.16rem;
+  width: 1.03rem;
+  height: 0.95rem;
+  transform: rotate(-14deg);
+  border-radius: 0.85rem 0.1rem 0.15rem 0.15rem;
+  background: linear-gradient(135deg, #ef4444, #b91c1c);
+  box-shadow: 0 0.2rem 0.45rem rgba(239, 68, 68, 0.2);
+  pointer-events: none;
+}
+
+.brand-santa-hat::after {
+  content: '';
+  position: absolute;
+  top: -0.19rem;
+  right: -0.16rem;
+  width: 0.38rem;
+  height: 0.38rem;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 0 0.25rem rgba(255, 255, 255, 0.55);
+}
+
+.brand-santa-hat__brim {
+  position: absolute;
+  right: -0.1rem;
+  bottom: -0.13rem;
+  left: -0.1rem;
+  height: 0.27rem;
+  border-radius: 9999px;
+  background: #fff;
+}
+
+.christmas-lights {
+  position: absolute;
+  right: max(1rem, calc((100% - 80rem) / 2));
+  bottom: -0.23rem;
+  display: flex;
+  gap: 0.5rem;
+  pointer-events: none;
+}
+
+.christmas-lights span {
+  width: 0.28rem;
+  height: 0.28rem;
+  border-radius: 9999px;
+  background: #60a5fa;
+  box-shadow: 0 0 0.45rem currentColor;
+  color: #60a5fa;
+  animation: christmas-twinkle 2.6s ease-in-out infinite alternate;
+}
+
+.christmas-lights span:nth-child(3n + 1) {
+  background: #ef4444;
+  color: #ef4444;
+  animation-delay: -1.2s;
+}
+
+.christmas-lights span:nth-child(3n + 2) {
+  background: #34d399;
+  color: #34d399;
+  animation-delay: -0.45s;
+}
+
+.christmas-section__trim {
+  position: absolute;
+  top: 0;
+  right: 12%;
+  left: 12%;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(74, 222, 128, 0.55), rgba(248, 113, 113, 0.65), rgba(74, 222, 128, 0.55), transparent);
+  box-shadow: 0 0 1rem rgba(248, 113, 113, 0.25);
+}
+
+.christmas-media-card {
+  border: 1px solid rgba(248, 113, 113, 0.16);
+  box-shadow: 0 0 0 1px rgba(74, 222, 128, 0.06);
+}
+
+.christmas-media-card:hover {
+  border-color: rgba(248, 113, 113, 0.42);
+  box-shadow: 0 1.2rem 2.5rem rgba(69, 10, 10, 0.36), 0 0 1.4rem rgba(74, 222, 128, 0.1);
+}
+
+@keyframes christmas-twinkle {
+  from { opacity: 0.45; transform: scale(0.82); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@media (max-width: 639px) {
+  .christmas-lights {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .christmas-lights span {
+    animation: none;
+  }
+}

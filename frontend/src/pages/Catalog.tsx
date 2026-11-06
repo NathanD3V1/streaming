@@ -1,4 +1,4 @@
-import { ChevronLeft, ChevronRight } from 'lucide-react';
+import { Clapperboard, ChevronLeft, ChevronRight, Flame, SlidersHorizontal, Tv } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import MediaCard from '../components/MediaCard';
 import { fallbackReleases, getCatalogPaginated, type MediaItem } from '../lib/tmdb';
@@ -7,25 +7,82 @@ interface CatalogProps {
   title: string;
   endpoint: string;
   accent?: 'purple' | 'blue';
+  filterMode?: 'movie' | 'tv' | 'trending';
 }
 
-export default function Catalog({ title, endpoint, accent = 'purple' }: CatalogProps) {
+const CATALOG_FILTERS = {
+  movie: [
+    { id: 'all', label: 'Todos os Filmes' },
+    { id: '28', label: 'Ação' },
+    { id: '12', label: 'Aventura' },
+    { id: '35', label: 'Comédia' },
+    { id: '27', label: 'Terror' },
+    { id: '878', label: 'Ficção Científica' },
+    { id: '10749', label: 'Romance' },
+  ],
+  tv: [
+    { id: 'all', label: 'Todas as Séries' },
+    { id: '10759', label: 'Ação & Aventura' },
+    { id: '35', label: 'Comédia' },
+    { id: '18', label: 'Drama' },
+    { id: '80', label: 'Crime' },
+    { id: '9648', label: 'Mistério' },
+    { id: '10765', label: 'Sci-Fi & Fantasia' },
+  ],
+  trending: [
+    { id: 'all', label: 'Tudo em Alta' },
+    { id: '28', label: 'Ação' },
+    { id: '35', label: 'Comédia' },
+    { id: '18', label: 'Drama' },
+    { id: '27', label: 'Terror' },
+    { id: '53', label: 'Suspense' },
+    { id: '16', label: 'Animação' },
+  ],
+} as const;
+
+const CATALOG_DETAILS = {
+  movie: {
+    description: 'Filmes para todos os momentos, dos grandes lançamentos aos clássicos.',
+    badge: 'Novidades toda semana',
+    Icon: Clapperboard,
+  },
+  tv: {
+    description: 'Séries para maratonar, com histórias que prendem do primeiro ao último episódio.',
+    badge: 'Séries em destaque',
+    Icon: Tv,
+  },
+  trending: {
+    description: 'Os títulos que estão conquistando o público neste momento.',
+    badge: 'Mais assistidos agora',
+    Icon: Flame,
+  },
+} as const;
+
+export default function Catalog({ title, endpoint, accent = 'purple', filterMode }: CatalogProps) {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
+  const [activeGenre, setActiveGenre] = useState('all');
+
+  const details = filterMode ? CATALOG_DETAILS[filterMode] : undefined;
+  const filters = filterMode ? CATALOG_FILTERS[filterMode] : [];
 
   useEffect(() => {
     setPage(1);
-  }, [endpoint]);
+  }, [endpoint, activeGenre]);
 
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
     setHasError(false);
 
-    getCatalogPaginated(endpoint, page, controller.signal)
+    const filteredEndpoint = filterMode && activeGenre !== 'all'
+      ? `discover/${filterMode === 'tv' ? 'tv' : 'movie'}?genre=${activeGenre}`
+      : endpoint;
+
+    getCatalogPaginated(filteredEndpoint, page, controller.signal)
       .then((result) => {
         setItems(result.items);
         setTotalPages(result.totalPages);
@@ -40,7 +97,7 @@ export default function Catalog({ title, endpoint, accent = 'purple' }: CatalogP
       .finally(() => setLoading(false));
 
     return () => controller.abort();
-  }, [endpoint, page]);
+  }, [endpoint, page, activeGenre, filterMode]);
 
   const goToPage = (newPage: number) => {
     if (newPage < 1 || newPage > totalPages) return;
@@ -79,9 +136,45 @@ export default function Catalog({ title, endpoint, accent = 'purple' }: CatalogP
 
   return (
     <section className="container mx-auto min-h-screen px-4 pb-20 pt-28">
-      <h1 className={`mb-8 border-l-4 pl-3 text-3xl font-black ${accentColor}`}>
-        {title}
-      </h1>
+      {details ? (
+        <>
+          <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div className="flex items-center gap-3">
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${accent === 'blue' ? 'bg-neon-blue/15 text-neon-blue' : 'bg-neon-purple/15 text-neon-purple'}`}>
+                <details.Icon className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h1 className={`border-l-4 pl-3 text-3xl font-black text-white ${accentColor}`}>{title}</h1>
+                <p className="mt-1 pl-3 text-sm text-gray-400">{details.description}</p>
+              </div>
+            </div>
+            <div className={`flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${accent === 'blue' ? 'border-neon-blue/30 bg-neon-blue/10 text-neon-blue' : 'border-neon-purple/30 bg-neon-purple/10 text-neon-purple'}`}>
+              <SlidersHorizontal size={14} aria-hidden="true" />
+              {details.badge}
+            </div>
+          </div>
+
+          <div className="mb-8 flex flex-wrap gap-2" aria-label={`Filtrar ${title}`}>
+            {filters.map((filter) => (
+              <button
+                key={filter.id}
+                type="button"
+                onClick={() => setActiveGenre(filter.id)}
+                aria-pressed={activeGenre === filter.id}
+                className={`rounded-full px-4 py-2 text-sm font-semibold transition-all ${
+                  activeGenre === filter.id
+                    ? btnActive
+                    : `border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white`
+                }`}
+              >
+                {filter.label}
+              </button>
+            ))}
+          </div>
+        </>
+      ) : (
+        <h1 className={`mb-8 border-l-4 pl-3 text-3xl font-black ${accentColor}`}>{title}</h1>
+      )}
 
       {hasError && (
         <p className="mb-6 rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-100">

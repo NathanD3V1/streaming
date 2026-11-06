@@ -46,10 +46,14 @@ export default function Navbar() {
   const isGenreActive = location.pathname.startsWith('/genero');
 
   return (
-    <header className="fixed top-0 w-full z-50 glass-nav transition-all duration-300">
+    <header className="christmas-navbar fixed top-0 w-full z-50 glass-nav transition-all duration-300">
       <div className="container mx-auto px-4 h-16 flex items-center justify-between">
         <div className="flex items-center gap-8">
-          <Link to="/" className="text-2xl font-black tracking-tighter">
+          <Link to="/" className="brand-lockup text-2xl font-black tracking-tighter flex items-center gap-1">
+            <span className="brand-santa-hat" aria-hidden="true">
+              <span className="brand-santa-hat__brim" />
+              <span className="brand-santa-hat__pom" />
+            </span>
             <span className="text-white">CNPJOTO</span>
             <span className="text-neon-blue">.</span>
           </Link>
@@ -58,6 +62,7 @@ export default function Navbar() {
             <NavLink to="/" end className={navClass}>Início</NavLink>
             <NavLink to="/filmes" className={navClass}>Filmes</NavLink>
             <NavLink to="/series" className={navClass}>Séries</NavLink>
+            <NavLink to="/animes" className={navClass}>Animes</NavLink>
             <NavLink to="/em-alta" className={navClass}>Em Alta</NavLink>
             
             {/* Genres Dropdown */}
@@ -149,6 +154,10 @@ export default function Navbar() {
         </div>
       </div>
 
+      <div className="christmas-lights" aria-hidden="true">
+        {Array.from({ length: 12 }, (_, index) => <span key={index} />)}
+      </div>
+
       {isSearchOpen && (
         <form
           className="border-t border-white/10 bg-dark-bg/95 px-4 py-3 sm:hidden"
@@ -178,6 +187,7 @@ export default function Navbar() {
             <NavLink to="/" end className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Início</NavLink>
             <NavLink to="/filmes" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Filmes</NavLink>
             <NavLink to="/series" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Séries</NavLink>
+            <NavLink to="/animes" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Animes</NavLink>
             <NavLink to="/em-alta" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Em alta</NavLink>
             
             {/* Mobile Genres */}

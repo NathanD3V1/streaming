@@ -54,6 +54,22 @@ function findSource(id) {
     return undefined;
 }
 const tmdbCache = new Map();
+// IDs de clássicos natalinos no TMDB. A curadoria explícita evita falsos positivos
+// do keyword genérico (por exemplo, filmes sem temática de Natal).
+const christmasMovieIds = [
+    8871, // O Grinch (2000)
+    360920, // O Grinch (2018)
+    508965, // Klaus
+    771, // Esqueceram de Mim
+    772, // Esqueceram de Mim 2
+    5255, // O Expresso Polar
+    527435, // Crônicas de Natal
+    10719, // Um Duende em Nova York
+    17979, // Os Fantasmas de Scrooge
+    9479, // O Estranho Mundo de Jack
+    81005, // Operação Presente
+    582, // Férias Frustradas de Natal
+];
 async function proxyTmdb(urlPath, query = {}) {
     if (!tmdbApiKey)
         throw new Error('TMDB_API_KEY_MISSING');
@@ -78,10 +94,40 @@ app.get('/api/tmdb/now-playing', async (req, res) => res.json(await proxyTmdb('/
 app.get('/api/tmdb/upcoming', async (req, res) => res.json(await proxyTmdb('/movie/upcoming', { language: 'pt-BR', page: String(req.query.page || 1) })));
 app.get('/api/tmdb/popular-tv', async (req, res) => res.json(await proxyTmdb('/discover/tv', { sort_by: 'popularity.desc', language: 'pt-BR', page: String(req.query.page || 1) })));
 app.get('/api/tmdb/genre/:genreId', async (req, res) => res.json(await proxyTmdb(`/discover/${req.query.type === 'tv' ? 'tv' : 'movie'}`, { with_genres: req.params.genreId, sort_by: 'popularity.desc', language: 'pt-BR', page: String(req.query.page || 1) })));
+app.get('/api/tmdb/discover/:type', async (req, res) => {
+    const type = req.params.type === 'tv' ? 'tv' : 'movie';
+    const genre = typeof req.query.genre === 'string' ? req.query.genre : '';
+    res.json(await proxyTmdb(`/discover/${type}`, {
+        ...(genre ? { with_genres: genre } : {}),
+        sort_by: 'popularity.desc',
+        language: 'pt-BR',
+        page: String(req.query.page || 1),
+    }));
+});
 app.get('/api/tmdb/search', async (req, res) => res.json(await proxyTmdb('/search/multi', { language: 'pt-BR', query: String(req.query.q || ''), page: String(req.query.page || 1) })));
 app.get('/api/tmdb/movie/:id', async (req, res) => res.json(await proxyTmdb(`/movie/${req.params.id}`, { language: 'pt-BR', append_to_response: 'credits,videos,external_ids,similar,release_dates' })));
 app.get('/api/tmdb/tv/:id', async (req, res) => res.json(await proxyTmdb(`/tv/${req.params.id}`, { language: 'pt-BR', append_to_response: 'credits,videos,external_ids,similar,content_ratings' })));
 app.get('/api/tmdb/tv/:id/season/:num', async (req, res) => res.json(await proxyTmdb(`/tv/${req.params.id}/season/${req.params.num}`, { language: 'pt-BR' })));
+app.get('/api/tmdb/genres', async (_req, res) => res.json(await proxyTmdb('/genre/movie/list', { language: 'pt-BR' })));
+app.get('/api/tmdb/genres-tv', async (_req, res) => res.json(await proxyTmdb('/genre/tv/list', { language: 'pt-BR' })));
+app.get('/api/tmdb/anime', async (req, res) => res.json(await proxyTmdb('/discover/tv', { with_genres: String(req.query.genres || '16'), with_origin_country: 'JP', sort_by: 'popularity.desc', language: 'pt-BR', page: String(req.query.page || 1) })));
+app.get('/api/tmdb/christmas', async (_req, res) => {
+    try {
+        const movies = await Promise.all(christmasMovieIds.map((id) => proxyTmdb(`/movie/${id}`, { language: 'pt-BR' })));
+        const validMovies = movies.filter((movie) => movie?.id && movie?.title && movie?.poster_path && movie?.success !== false);
+        if (validMovies.length)
+            return res.json({ page: 1, results: validMovies, total_pages: 1, total_results: validMovies.length });
+        return res.json(await proxyTmdb('/search/movie', { query: 'Christmas', language: 'en-US' }));
+    }
+    catch {
+        try {
+            return res.json(await proxyTmdb('/search/movie', { query: 'Christmas', language: 'en-US' }));
+        }
+        catch {
+            return res.json({ results: [] });
+        }
+    }
+});
 app.get('/api/playback/:type/:tmdbId', (req, res) => {
     const type = req.params.type;
     const tmdbId = Number(req.params.tmdbId);

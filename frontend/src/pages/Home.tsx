@@ -1,7 +1,9 @@
+import { ArrowRight, Clapperboard, Sparkles, Tv } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import HeroCarousel from '../components/HeroCarousel';
 import MediaCard from '../components/MediaCard';
+import ChristmasSection from '../components/ChristmasSection';
 import { fallbackReleases, getCatalog, type MediaItem } from '../lib/tmdb';
 import { getWatchHistory, historyToMediaItem, removeFromHistory, getProgressPercent, type WatchHistoryEntry } from '../lib/watchHistory';
 
@@ -23,6 +25,34 @@ const HOME_GENRES = [
   { id: 18, name: 'Drama', accent: 'purple' as const },
   { id: 16, name: 'Animação', accent: 'blue' as const },
 ];
+
+interface SectionHeadingProps {
+  title: string;
+  accent: 'purple' | 'blue';
+  href?: string;
+  action?: string;
+}
+
+function SectionHeading({ title, accent, href, action = 'Ver todos' }: SectionHeadingProps) {
+  const accentClass = accent === 'blue' ? 'border-neon-blue' : 'border-neon-purple';
+
+  return (
+    <div className="mb-5 flex items-center justify-between gap-4">
+      <h2 className={`border-l-4 ${accentClass} pl-3 text-xl font-bold text-white sm:text-2xl`}>{title}</h2>
+      {href && (
+        <Link to={href} className="group flex shrink-0 items-center gap-1 text-sm font-semibold text-gray-400 transition-colors hover:text-white">
+          {action} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        </Link>
+      )}
+    </div>
+  );
+}
+
+const EXPLORE_LINKS = [
+  { to: '/filmes', label: 'Filmes', description: 'Escolha seu próximo filme', Icon: Clapperboard, tone: 'from-neon-purple/25 to-neon-purple/5' },
+  { to: '/series', label: 'Séries', description: 'Histórias para maratonar', Icon: Tv, tone: 'from-neon-blue/25 to-neon-blue/5' },
+  { to: '/animes', label: 'Animes', description: 'Universos sem limite', Icon: Sparkles, tone: 'from-pink-500/25 to-pink-500/5' },
+] as const;
 
 export default function Home() {
   const [releases, setReleases] = useState<MediaItem[]>(fallbackReleases);
@@ -87,14 +117,11 @@ export default function Home() {
     return () => controller.abort();
   }, []);
 
-  const accentBorder = (accent: 'purple' | 'blue') =>
-    accent === 'blue' ? 'border-neon-blue' : 'border-neon-purple';
-
   return (
     <div className="pb-20">
       <HeroCarousel items={releases} activeIndex={activeHero} onSelect={setActiveHero} />
 
-      <div className="container mx-auto px-4 mt-8 space-y-12">
+      <div className="container mx-auto mt-8 space-y-14 px-4">
         {hasError && (
           <p className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-100">
             O catálogo não pôde ser atualizado agora. Confira os títulos em destaque enquanto tentamos reconectar.
@@ -104,9 +131,7 @@ export default function Home() {
         {/* Continuar Assistindo */}
         {watchHistory.length > 0 && (
           <section>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold border-l-4 border-neon-blue pl-3">Continuar Assistindo</h2>
-            </div>
+            <SectionHeading title="Continuar assistindo" accent="blue" />
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {watchHistory.slice(0, 6).map((entry) => {
                 const progress = getProgressPercent(entry);
@@ -144,25 +169,30 @@ export default function Home() {
           </section>
         )}
 
-        {/* Lançamentos */}
-        <section>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold border-l-4 border-neon-purple pl-3">Lançamentos</h2>
-            <Link to="/filmes" className="text-sm font-semibold text-gray-400 transition-colors hover:text-white">Ver todos</Link>
+        <section aria-labelledby="explore-heading">
+          <div className="mb-5">
+            <p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-neon-blue">Encontre algo novo</p>
+            <h2 id="explore-heading" className="text-2xl font-black text-white sm:text-3xl">Explore do seu jeito</h2>
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {releases.slice(0, 6).map((item) => (
-              <MediaCard key={item.id} item={item} />
+          <div className="grid gap-3 sm:grid-cols-3">
+            {EXPLORE_LINKS.map(({ to, label, description, Icon, tone }) => (
+              <Link
+                key={to}
+                to={to}
+                className={`group relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${tone} p-5 transition-transform duration-300 hover:-translate-y-1 hover:border-white/25`}
+              >
+                <Icon className="mb-7 h-6 w-6 text-white" aria-hidden="true" />
+                <p className="text-lg font-bold text-white">{label}</p>
+                <p className="mt-1 text-sm text-gray-400">{description}</p>
+                <ArrowRight className="absolute bottom-5 right-5 h-5 w-5 text-white/60 transition-transform group-hover:translate-x-1" aria-hidden="true" />
+              </Link>
             ))}
           </div>
         </section>
 
         {/* Em Alta */}
         <section>
-          <div className="flex items-center justify-between mb-6">
-            <h2 className="text-2xl font-bold border-l-4 border-neon-blue pl-3">Em Alta</h2>
-            <Link to="/em-alta" className="text-sm font-semibold text-gray-400 transition-colors hover:text-white">Ver todos</Link>
-          </div>
+          <SectionHeading title="Em alta agora" accent="blue" href="/em-alta" />
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
             {trending.slice(0, 6).map((item) => (
               <MediaCard key={`${item.media_type ?? 'movie'}-${item.id}`} item={item} />
@@ -170,35 +200,43 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Lançamentos */}
+        <section>
+          <SectionHeading title="Lançamentos" accent="purple" href="/filmes" />
+          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            {releases.slice(0, 6).map((item) => (
+              <MediaCard key={item.id} item={item} />
+            ))}
+          </div>
+        </section>
+
+        {/* Especial de Natal */}
+        <ChristmasSection />
+
         {/* Genre Sections */}
-        {genreSections.map((section) => (
-          <section key={section.id}>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className={`text-2xl font-bold border-l-4 ${accentBorder(section.accent)} pl-3`}>
-                {section.name}
-              </h2>
-              <Link
-                to={section.link}
-                className="text-sm font-semibold text-gray-400 transition-colors hover:text-white"
-              >
-                Ver todos
-              </Link>
+        {genreSections.length > 0 && (
+          <section className="space-y-10 rounded-3xl border border-white/5 bg-white/[0.02] p-4 sm:p-6">
+            <div>
+              <p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-neon-purple">Para cada clima</p>
+              <h2 className="text-2xl font-black text-white sm:text-3xl">Explore por gênero</h2>
             </div>
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {section.items.map((item) => (
-                <MediaCard key={item.id} item={item} />
-              ))}
-            </div>
+            {genreSections.map((section) => (
+              <div key={section.id}>
+                <SectionHeading title={section.name} accent={section.accent} href={section.link} />
+                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+                  {section.items.map((item) => (
+                    <MediaCard key={item.id} item={item} />
+                  ))}
+                </div>
+              </div>
+            ))}
           </section>
-        ))}
+        )}
 
         {/* Mais Bem Avaliados */}
         {topRated.length > 0 && (
           <section>
-            <div className="flex items-center justify-between mb-6">
-              <h2 className="text-2xl font-bold border-l-4 border-neon-blue pl-3">Mais Bem Avaliados</h2>
-              <Link to="/top-rated" className="text-sm font-semibold text-gray-400 transition-colors hover:text-white">Ver todos</Link>
-            </div>
+            <SectionHeading title="Mais bem avaliados" accent="blue" href="/top-rated" />
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
               {topRated.map((item) => (
                 <MediaCard key={item.id} item={item} />

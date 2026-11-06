@@ -2,6 +2,7 @@ import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
+import Animes from './pages/Animes';
 import Details from './pages/Details';
 import Player from './pages/Player';
 import Search from './pages/Search';
@@ -26,9 +27,10 @@ function App() {
         <main>
           <Routes>
             <Route path="/" element={<Home />} />
-            <Route path="/filmes" element={<Catalog title="Filmes" endpoint="now-playing" />} />
-            <Route path="/series" element={<Catalog title="Séries" endpoint="popular-tv" accent="blue" />} />
-            <Route path="/em-alta" element={<Catalog title="Em Alta" endpoint="trending/week" accent="blue" />} />
+            <Route path="/filmes" element={<Catalog title="Filmes" endpoint="now-playing" filterMode="movie" />} />
+            <Route path="/series" element={<Catalog title="Séries" endpoint="popular-tv" accent="blue" filterMode="tv" />} />
+            <Route path="/animes" element={<Animes />} />
+            <Route path="/em-alta" element={<Catalog title="Em Alta" endpoint="trending/week" accent="blue" filterMode="trending" />} />
             <Route path="/top-rated" element={<Catalog title="Mais Bem Avaliados" endpoint="top-rated" />} />
             <Route path="/genero/:genreId" element={<GenreCatalog />} />
             <Route path="/buscar" element={<Search />} />

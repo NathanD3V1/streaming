@@ -39,7 +39,10 @@ export default function Player() {
   useEffect(() => {
     const controller = new AbortController();
     const endpoint = isSeries ? `/api/tmdb/tv/${id}` : `/api/tmdb/movie/${id}`;
-    fetch(endpoint, { signal: controller.signal }).then((response) => response.ok ? response.json() as Promise<MediaItem> : Promise.reject()).then(setItem).catch(() => setError('Não foi possível carregar os dados do título.'));
+    fetch(endpoint, { signal: controller.signal })
+      .then((response) => (response.ok ? (response.json() as Promise<MediaItem>) : Promise.reject()))
+      .then(setItem)
+      .catch(() => {});
     return () => controller.abort();
   }, [id, isSeries]);
 
@@ -279,7 +282,20 @@ export default function Player() {
           }}
         />
       )}
-      {(status || error) && <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/75 p-6 text-center">{status && <><LoaderCircle className="mb-3 animate-spin text-neon-blue" size={30} /><p>{status}</p></>}{error && <><p className="font-semibold text-red-200">{error}</p><Link to={backPath} className="mt-4 rounded-full border border-white/25 px-4 py-2 text-sm hover:bg-white/10">Voltar aos detalhes</Link></>}</div>}
+      {status && (
+        <div className="pointer-events-none absolute inset-0 flex flex-col items-center justify-center bg-black/75 p-6 text-center">
+          <LoaderCircle className="mb-3 animate-spin text-neon-blue" size={30} />
+          <p>{status}</p>
+        </div>
+      )}
+      {error && sources.length === 0 && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center bg-black/75 p-6 text-center">
+          <p className="font-semibold text-red-200">{error}</p>
+          <Link to={backPath} className="mt-4 rounded-full border border-white/25 px-4 py-2 text-sm hover:bg-white/10">
+            Voltar aos detalhes
+          </Link>
+        </div>
+      )}
 
       {/* Overlay "Próximo Episódio" */}
       {showNextOverlay && nextEpisode && (
