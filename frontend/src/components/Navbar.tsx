@@ -1,219 +1,258 @@
-import { Bell, ChevronDown, Menu, Search, User, X } from 'lucide-react';
+import { Bookmark, Clapperboard, Compass, Flame, Home, Radio, Search, Sparkles, Tv, X } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { GENRES } from '../lib/tmdb';
+import { GENRES, prefetchCatalog } from '../lib/tmdb';
+import { getWatchlist, WATCHLIST_EVENT } from '../lib/watchlist';
+
+const MAIN_NAV_ITEMS = [
+  { to: '/', label: 'Início', icon: Home, prefetch: 'now-playing' },
+  { to: '/filmes', label: 'Filmes', icon: Clapperboard, prefetch: 'now-playing' },
+  { to: '/series', label: 'Séries', icon: Tv, prefetch: 'popular-tv' },
+  { to: '/animes', label: 'Animes', icon: Sparkles, prefetch: 'discover/tv?with_genres=16' },
+  { to: '/em-alta', label: 'Em Alta', icon: Flame, prefetch: 'trending/week' },
+  { to: '/canais', label: 'Canais & Guia', icon: Radio, prefetch: 'now-playing' },
+  { to: '/salvos', label: 'Minha Lista', icon: Bookmark, prefetch: 'now-playing' },
+] as const;
 
 export default function Navbar() {
   const navigate = useNavigate();
   const location = useLocation();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
-  const [isGenreOpen, setIsGenreOpen] = useState(false);
-  const [isMobileGenreOpen, setIsMobileGenreOpen] = useState(false);
-  const mobileSearchInput = useRef<HTMLInputElement>(null);
-  const genreDropdownRef = useRef<HTMLDivElement>(null);
+  const [scrolled, setScrolled] = useState(false);
+  const [savedCount, setSavedCount] = useState(() => getWatchlist().length);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const isPlayerRoute = location.pathname.startsWith('/player/');
 
   useEffect(() => {
     setIsMenuOpen(false);
     setIsSearchOpen(false);
-    setIsGenreOpen(false);
-    setIsMobileGenreOpen(false);
   }, [location.pathname, location.search]);
 
   useEffect(() => {
-    if (isSearchOpen) mobileSearchInput.current?.focus();
+    const syncCount = () => setSavedCount(getWatchlist().length);
+    window.addEventListener(WATCHLIST_EVENT, syncCount);
+    return () => window.removeEventListener(WATCHLIST_EVENT, syncCount);
+  }, []);
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
+  }, []);
+
+  useEffect(() => {
+    if (isSearchOpen) {
+      const timer = window.setTimeout(() => searchInputRef.current?.focus(), 40);
+      return () => window.clearTimeout(timer);
+    }
   }, [isSearchOpen]);
 
-  // Close genre dropdown on outside click
   useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      if (genreDropdownRef.current && !genreDropdownRef.current.contains(event.target as Node)) {
-        setIsGenreOpen(false);
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setIsMenuOpen(false);
+        setIsSearchOpen(false);
       }
     };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
+
+  if (isPlayerRoute) {
+    return null;
+  }
 
   const handleSearch = (formData: FormData) => {
     const query = String(formData.get('q') ?? '').trim();
-    if (query) navigate(`/buscar?q=${encodeURIComponent(query)}`);
+    if (query) {
+      navigate(`/buscar?q=${encodeURIComponent(query)}`);
+      setIsSearchOpen(false);
+    }
   };
 
-  const navClass = ({ isActive }: { isActive: boolean }) =>
-    `transition-colors hover:text-white ${isActive ? 'text-white' : 'text-gray-300'}`;
-
-  const isGenreActive = location.pathname.startsWith('/genero');
+  const currentSection =
+    MAIN_NAV_ITEMS.find((item) =>
+      item.to === '/' ? location.pathname === '/' : location.pathname.startsWith(item.to)
+    )?.label ?? (location.pathname.startsWith('/genero') ? 'Gêneros' : 'Explorar');
 
   return (
-    <header className="christmas-navbar fixed top-0 w-full z-50 glass-nav transition-all duration-300">
-      <div className="container mx-auto px-4 h-16 flex items-center justify-between">
-        <div className="flex items-center gap-8">
-          <Link to="/" className="brand-lockup text-2xl font-black tracking-tighter flex items-center gap-1">
-            <span className="brand-santa-hat" aria-hidden="true">
-              <span className="brand-santa-hat__brim" />
-              <span className="brand-santa-hat__pom" />
-            </span>
-            <span className="text-white">CNPJOTO</span>
-            <span className="text-neon-blue">.</span>
-          </Link>
-          
-          <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
-            <NavLink to="/" end className={navClass}>Início</NavLink>
-            <NavLink to="/filmes" className={navClass}>Filmes</NavLink>
-            <NavLink to="/series" className={navClass}>Séries</NavLink>
-            <NavLink to="/animes" className={navClass}>Animes</NavLink>
-            <NavLink to="/em-alta" className={navClass}>Em Alta</NavLink>
-            
-            {/* Genres Dropdown */}
-            <div className="relative" ref={genreDropdownRef}>
-              <button
-                onClick={() => setIsGenreOpen((open) => !open)}
-                className={`flex items-center gap-1 transition-colors hover:text-white ${isGenreActive ? 'text-white' : 'text-gray-300'}`}
-              >
-                Gêneros
-                <ChevronDown className={`w-3.5 h-3.5 transition-transform ${isGenreOpen ? 'rotate-180' : ''}`} />
-              </button>
-              
-              {isGenreOpen && (
-                <div className="absolute top-full left-1/2 -translate-x-1/2 mt-3 w-56 rounded-xl border border-white/10 bg-dark-bg/95 p-2 shadow-2xl backdrop-blur-xl">
-                  <div className="grid grid-cols-1 gap-0.5">
-                    {GENRES.map((genre) => (
-                      <Link
-                        key={genre.id}
-                        to={`/genero/${genre.id}`}
-                        className="rounded-lg px-3 py-2 text-sm text-gray-300 transition-colors hover:bg-neon-purple/15 hover:text-white"
-                      >
-                        {genre.name}
-                      </Link>
-                    ))}
-                  </div>
-                </div>
+    <>
+      <header
+        className={`app-navbar fixed top-0 left-0 right-0 z-50 transition-colors duration-200 pt-[env(safe-area-inset-top)] ${
+          scrolled || isMenuOpen || isSearchOpen
+            ? 'border-b border-white/10 bg-[#09090B]/95 shadow-lg shadow-black/40'
+            : 'bg-gradient-to-b from-black/85 via-black/45 to-transparent'
+        }`}
+      >
+        <div className="main-nav-inner mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-6">
+          <div className="flex min-w-0 items-center gap-2 sm:gap-4">
+            <Link
+              to="/"
+              className="flex shrink-0 items-center gap-2 rounded-xl px-1 py-1 focus-visible:outline-none"
+              aria-label="CNPJOTO Início"
+            >
+              <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-400/40 bg-black text-sm font-black text-amber-400 shadow-[0_0_12px_rgba(245,184,46,0.25)] sm:h-8 sm:w-8 sm:text-base">
+                C
+              </span>
+              <span className="text-base font-black tracking-tight text-white sm:text-xl">
+                CNPJOTO<span className="text-amber-400">.</span>
+              </span>
+            </Link>
+
+            {/* Botão único de navegação */}
+            <button
+              type="button"
+              onClick={() => {
+                setIsMenuOpen((open) => !open);
+                setIsSearchOpen(false);
+              }}
+              aria-expanded={isMenuOpen}
+              aria-label={isMenuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
+              className={`flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-colors sm:gap-2 sm:px-3.5 sm:text-sm ${
+                isMenuOpen
+                  ? 'border-amber-400/60 bg-amber-400/15 text-amber-300'
+                  : 'border-white/15 bg-white/10 text-gray-100 hover:border-white/30 hover:bg-white/15'
+              }`}
+            >
+              {isMenuOpen ? <X className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> : <Compass className="h-3.5 w-3.5 shrink-0 text-amber-400 sm:h-4 sm:w-4" />}
+              <span className="hidden truncate min-[375px]:inline">{currentSection}</span>
+            </button>
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2">
+            <Link
+              to="/salvos"
+              aria-label="Abrir Minha Lista"
+              className={`relative flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
+                location.pathname === '/salvos'
+                  ? 'border-amber-400/60 bg-amber-400/15 text-amber-300'
+                  : 'border-white/15 bg-white/10 text-gray-100 hover:border-white/30 hover:bg-white/15'
+              }`}
+            >
+              <Bookmark className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
+              <span className="hidden sm:inline">Salvos</span>
+              {savedCount > 0 && (
+                <span className="rounded-full bg-amber-400 px-1.5 py-0.2 text-[10px] font-black text-black">
+                  {savedCount}
+                </span>
               )}
+            </Link>
+
+            <button
+              type="button"
+              onClick={() => {
+                setIsSearchOpen((open) => !open);
+                setIsMenuOpen(false);
+              }}
+              aria-label={isSearchOpen ? 'Fechar busca' : 'Buscar filmes e séries'}
+              aria-expanded={isSearchOpen}
+              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
+                isSearchOpen
+                  ? 'border-amber-400/60 bg-amber-400/15 text-amber-300'
+                  : 'border-white/15 bg-white/10 text-gray-100 hover:border-white/30 hover:bg-white/15'
+              }`}
+            >
+              {isSearchOpen ? <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
+              <span className="hidden sm:inline">Buscar</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Barra de busca expansível */}
+        {isSearchOpen && (
+          <form
+            className="border-t border-white/10 bg-[#09090B]/98 px-4 py-3 sm:px-6"
+            onSubmit={(event) => {
+              event.preventDefault();
+              handleSearch(new FormData(event.currentTarget));
+            }}
+          >
+            <div className="mx-auto flex max-w-3xl gap-2">
+              <input
+                ref={searchInputRef}
+                name="q"
+                type="search"
+                placeholder="Digite o nome do filme, série ou anime..."
+                aria-label="Buscar filmes, séries e animes"
+                className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white outline-none placeholder:text-gray-400 focus:border-amber-400"
+              />
+              <button
+                type="submit"
+                className="rounded-full bg-amber-400 px-5 py-2.5 text-sm font-bold text-black transition-colors hover:bg-amber-300"
+              >
+                Buscar
+              </button>
+            </div>
+          </form>
+        )}
+
+        {/* Drawer unificado com todas as seções e gêneros */}
+        {isMenuOpen && (
+          <nav
+            aria-label="Menu principal"
+            className="max-h-[75vh] overflow-y-auto border-t border-white/10 bg-[#09090B]/98 px-4 py-5 shadow-2xl sm:px-6"
+          >
+            <div className="mx-auto max-w-5xl space-y-6">
+              <div>
+                <p className="mb-3 text-xs font-bold uppercase tracking-widest text-amber-400/90">
+                  Navegar
+                </p>
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-6">
+                  {MAIN_NAV_ITEMS.map(({ to, label, icon: Icon, prefetch }) => (
+                    <NavLink
+                      key={to}
+                      to={to}
+                      end={to === '/'}
+                      onMouseEnter={() => prefetchCatalog(prefetch)}
+                      onFocus={() => prefetchCatalog(prefetch)}
+                      className={({ isActive }) =>
+                        `flex items-center gap-2.5 rounded-xl border px-3.5 py-3 text-sm font-bold transition-colors ${
+                          isActive
+                            ? 'border-amber-400/60 bg-amber-400/15 text-amber-300'
+                            : 'border-white/10 bg-white/5 text-gray-200 hover:border-white/25 hover:bg-white/10 hover:text-white'
+                        }`
+                      }
+                    >
+                      <Icon className="h-4 w-4 shrink-0" />
+                      <span>{label}</span>
+                    </NavLink>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <p className="mb-3 text-xs font-bold uppercase tracking-widest text-gray-400">
+                  Gêneros
+                </p>
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                  {GENRES.map((genre) => (
+                    <Link
+                      key={genre.id}
+                      to={`/genero/${genre.id}`}
+                      onMouseEnter={() => prefetchCatalog(`genre/${genre.id}`)}
+                      onFocus={() => prefetchCatalog(`genre/${genre.id}`)}
+                      className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-center text-xs font-semibold text-gray-300 transition-colors hover:border-amber-400/40 hover:bg-amber-400/10 hover:text-white"
+                    >
+                      {genre.name}
+                    </Link>
+                  ))}
+                </div>
+              </div>
             </div>
           </nav>
-        </div>
-
-        <div className="flex items-center gap-6">
-          <form className="relative hidden sm:block" onSubmit={(event) => {
-            event.preventDefault();
-            handleSearch(new FormData(event.currentTarget));
-          }}>
-            <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" aria-hidden="true" />
-            <input 
-              name="q"
-              type="text" 
-              placeholder="Buscar filmes, séries..." 
-              aria-label="Buscar filmes e séries"
-              className="bg-white/5 border border-white/10 rounded-full pl-10 pr-4 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-neon-purple/50 focus:border-transparent w-64 transition-all placeholder:text-gray-500"
-            />
-          </form>
-          
-          <button
-            type="button"
-            onClick={() => {
-              setIsSearchOpen((isOpen) => !isOpen);
-              setIsMenuOpen(false);
-            }}
-            aria-label={isSearchOpen ? 'Fechar busca' : 'Abrir busca'}
-            aria-expanded={isSearchOpen}
-            className="text-gray-300 hover:text-white transition-colors sm:hidden"
-          >
-            <Search className="w-5 h-5" />
-          </button>
-          
-          <button className="text-gray-300 hover:text-white transition-colors hidden sm:block">
-            <Bell className="w-5 h-5" />
-          </button>
-
-          <a
-            href="https://github.com/NathanD3V1"
-            target="_blank"
-            rel="noreferrer"
-            aria-label="Abrir GitHub de NathanD3V1"
-            className="w-8 h-8 rounded-full bg-gradient-to-tr from-neon-purple to-neon-blue p-[2px]"
-          >
-            <div className="w-full h-full bg-dark-bg rounded-full flex items-center justify-center">
-              <User className="w-4 h-4 text-white" />
-            </div>
-          </a>
-          
-          <button
-            type="button"
-            onClick={() => {
-              setIsMenuOpen((isOpen) => !isOpen);
-              setIsSearchOpen(false);
-            }}
-            aria-label={isMenuOpen ? 'Fechar menu' : 'Abrir menu'}
-            aria-expanded={isMenuOpen}
-            aria-controls="mobile-navigation"
-            className="md:hidden text-gray-300 hover:text-white"
-          >
-            {isMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-          </button>
-        </div>
-      </div>
-
-      <div className="christmas-lights" aria-hidden="true">
-        {Array.from({ length: 12 }, (_, index) => <span key={index} />)}
-      </div>
-
-      {isSearchOpen && (
-        <form
-          className="border-t border-white/10 bg-dark-bg/95 px-4 py-3 sm:hidden"
-          onSubmit={(event) => {
-            event.preventDefault();
-            handleSearch(new FormData(event.currentTarget));
-          }}
-        >
-          <label className="sr-only" htmlFor="mobile-search">Buscar filmes e séries</label>
-          <div className="flex gap-2">
-            <input
-              ref={mobileSearchInput}
-              id="mobile-search"
-              name="q"
-              type="search"
-              placeholder="Buscar filmes, séries..."
-              className="min-w-0 flex-1 rounded-full border border-white/10 bg-white/5 px-4 py-2 text-sm outline-none placeholder:text-gray-500 focus:border-neon-purple focus:ring-2 focus:ring-neon-purple/50"
-            />
-            <button type="submit" className="rounded-full bg-neon-purple px-4 py-2 text-sm font-bold text-white transition-colors hover:bg-neon-purple/80">Buscar</button>
-          </div>
-        </form>
-      )}
+        )}
+      </header>
 
       {isMenuOpen && (
-        <nav id="mobile-navigation" aria-label="Navegação principal" className="border-t border-white/10 bg-dark-bg/95 px-4 py-3 md:hidden">
-          <div className="container mx-auto grid gap-1">
-            <NavLink to="/" end className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Início</NavLink>
-            <NavLink to="/filmes" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Filmes</NavLink>
-            <NavLink to="/series" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Séries</NavLink>
-            <NavLink to="/animes" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Animes</NavLink>
-            <NavLink to="/em-alta" className={({ isActive }) => `rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}>Em alta</NavLink>
-            
-            {/* Mobile Genres */}
-            <button
-              onClick={() => setIsMobileGenreOpen((open) => !open)}
-              className={`flex items-center justify-between rounded-lg px-3 py-3 text-sm font-semibold transition-colors ${isGenreActive ? 'bg-neon-purple/20 text-white' : 'text-gray-300 hover:bg-white/5 hover:text-white'}`}
-            >
-              Gêneros
-              <ChevronDown className={`w-4 h-4 transition-transform ${isMobileGenreOpen ? 'rotate-180' : ''}`} />
-            </button>
-            {isMobileGenreOpen && (
-              <div className="ml-3 grid gap-0.5 border-l-2 border-neon-purple/30 pl-3">
-                {GENRES.map((genre) => (
-                  <Link
-                    key={genre.id}
-                    to={`/genero/${genre.id}`}
-                    className="rounded-lg px-3 py-2 text-sm text-gray-400 transition-colors hover:bg-white/5 hover:text-white"
-                  >
-                    {genre.name}
-                  </Link>
-                ))}
-              </div>
-            )}
-          </div>
-        </nav>
+        <div
+          className="fixed inset-0 z-40 bg-black/60"
+          onClick={() => setIsMenuOpen(false)}
+          aria-hidden="true"
+        />
       )}
-    </header>
+    </>
   );
 }

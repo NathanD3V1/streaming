@@ -7,6 +7,7 @@ import os from 'os';
 import path from 'path';
 import WebTorrent from 'webtorrent';
 import { fileURLToPath } from 'url';
+import { createWarezCdnRouter } from './warezcdn.js';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const envPath = path.resolve(process.cwd(), '.env');
@@ -58,7 +59,6 @@ const tmdbCache = new Map();
 // do keyword genérico (por exemplo, filmes sem temática de Natal).
 const christmasMovieIds = [
     8871, // O Grinch (2000)
-    360920, // O Grinch (2018)
     508965, // Klaus
     771, // Esqueceram de Mim
     772, // Esqueceram de Mim 2
@@ -87,6 +87,7 @@ async function proxyTmdb(urlPath, query = {}) {
     return data;
 }
 app.get('/api/health', (_req, res) => res.json({ ok: true, tmdbConfigured: Boolean(tmdbApiKey), catalogEntries: readCatalog().length }));
+app.use('/api/warezcdn', createWarezCdnRouter());
 app.get('/api/tmdb/trending/:timeWindow', async (req, res) => res.json(await proxyTmdb(`/trending/all/${req.params.timeWindow}`, { language: 'pt-BR' })));
 app.get('/api/tmdb/trending-tv', async (_req, res) => res.json(await proxyTmdb('/trending/tv/week', { language: 'pt-BR' })));
 app.get('/api/tmdb/top-rated', async (req, res) => res.json(await proxyTmdb('/movie/top_rated', { language: 'pt-BR', page: String(req.query.page || 1) })));

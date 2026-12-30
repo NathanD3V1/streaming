@@ -135,7 +135,7 @@ export default function Catalog({ title, endpoint, accent = 'purple', filterMode
     : 'hover:bg-neon-purple/20 hover:text-neon-purple';
 
   return (
-    <section className="container mx-auto min-h-screen px-4 pb-20 pt-28">
+    <section className="mx-auto min-h-screen max-w-7xl px-4 pb-28 pt-24 sm:px-6">
       {details ? (
         <>
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -198,7 +198,7 @@ export default function Catalog({ title, endpoint, accent = 'purple', filterMode
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <nav className="mt-12 flex items-center justify-center gap-2" aria-label="Paginação">
+            <nav className="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label="Paginação">
               <button
                 onClick={() => goToPage(page - 1)}
                 disabled={page === 1}

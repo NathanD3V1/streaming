@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Plyr } from 'plyr-react';
 import 'plyr/dist/plyr.css';
+import { buildWarezCdnEmbedUrl, WAREZCDN_IFRAME_ATTRS } from '../lib/warezcdn';
 
 interface VideoPlayerProps {
   type: 'movie' | 'tv';
@@ -32,7 +33,7 @@ export default function VideoPlayer({ type, tmdbId, mode, magnetUrl, season, epi
     } 
     else if (mode === 'embed') {
       // Load generic embed
-      setVideoSrc(`https://player.autoembed.cc/embed/${type}/${tmdbId}${type === 'tv' ? `/${season}/${episode}` : ''}`);
+      setVideoSrc(buildWarezCdnEmbedUrl({ type, id: tmdbId, season, episode }));
       setLoading(false);
     }
     else if (mode === 'brazuca') {
@@ -68,9 +69,8 @@ export default function VideoPlayer({ type, tmdbId, mode, magnetUrl, season, epi
         {(mode === 'embed' || mode === 'brazuca' || mode === 'imbl') ? (
           <iframe 
             src={videoSrc}
-            className="w-full h-full"
-            allowFullScreen
-            allow="autoplay; encrypted-media; fullscreen; picture-in-picture"
+            className="w-full h-full border-0"
+            {...WAREZCDN_IFRAME_ATTRS}
           ></iframe>
         ) : (
           <div className="w-full h-full">

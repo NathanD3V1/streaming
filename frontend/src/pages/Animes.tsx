@@ -142,7 +142,7 @@ export default function Animes() {
   };
 
   return (
-    <section className="container mx-auto min-h-screen px-4 pb-20 pt-28">
+    <section className="mx-auto min-h-screen max-w-7xl px-4 pb-28 pt-24 sm:px-6">
       {/* Header */}
       <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
@@ -203,7 +203,7 @@ export default function Animes() {
 
           {/* Pagination */}
           {totalPages > 1 && (
-            <nav className="mt-12 flex items-center justify-center gap-2" aria-label="Paginação">
+            <nav className="mt-10 flex flex-wrap items-center justify-center gap-2" aria-label="Paginação">
               <button
                 onClick={() => goToPage(page - 1)}
                 disabled={page === 1}

@@ -7,6 +7,7 @@ import os from 'os';
 import path from 'path';
 import WebTorrent from 'webtorrent';
 import { fileURLToPath } from 'url';
+import { createWarezCdnRouter } from './warezcdn.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -88,6 +89,7 @@ async function proxyTmdb(urlPath: string, query: Record<string, string | number>
 }
 
 app.get('/api/health', (_req, res) => res.json({ ok: true, tmdbConfigured: Boolean(tmdbApiKey), catalogEntries: readCatalog().length }));
+app.use('/api/warezcdn', createWarezCdnRouter());
 app.get('/api/tmdb/trending/:timeWindow', async (req, res) => res.json(await proxyTmdb(`/trending/all/${req.params.timeWindow}`, { language: 'pt-BR' })));
 app.get('/api/tmdb/trending-tv', async (_req, res) => res.json(await proxyTmdb('/trending/tv/week', { language: 'pt-BR' })));
 app.get('/api/tmdb/top-rated', async (req, res) => res.json(await proxyTmdb('/movie/top_rated', { language: 'pt-BR', page: String(req.query.page || 1) })));

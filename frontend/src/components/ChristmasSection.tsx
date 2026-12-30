@@ -68,9 +68,9 @@ export default function ChristmasSection() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+        <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
           {movies.map((item) => (
-            <MediaCard key={`xmas-${item.id}`} item={item} christmasPick className="christmas-media-card" />
+            <MediaCard key={`xmas-${item.id}`} item={item} christmasPick className="christmas-media-card w-[38vw] min-w-[122px] max-w-[186px] shrink-0 sm:w-[160px] md:w-[178px] lg:w-[190px]" />
           ))}
         </div>
 

@@ -1,4 +1,8 @@
 node_modules/
+apks/
+frontend/android/
+frontend/capacitor.config.ts
+frontend/.env.android.example
 .env
 .DS_Store
 *.log

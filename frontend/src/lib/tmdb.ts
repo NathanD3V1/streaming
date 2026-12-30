@@ -1,3 +1,5 @@
+import { apiUrl } from './api';
+
 export type MediaType = 'movie' | 'tv';
 
 export interface MediaItem {
@@ -70,19 +72,35 @@ export const getBrazilianCertification = (item: MediaItem, type: MediaType) => {
   return item.release_dates?.results?.find((entry) => entry.iso_3166_1 === 'BR')?.release_dates?.find((entry) => entry.certification)?.certification || undefined;
 };
 
+const catalogCache = new Map<string, { items: MediaItem[]; expiresAt: number }>();
+const CACHE_TTL_MS = 5 * 60 * 1000;
+
 export async function getCatalog(path: string, signal?: AbortSignal) {
-  const response = await fetch(`/api/tmdb/${path}`, { signal });
+  const cached = catalogCache.get(path);
+  if (cached && cached.expiresAt > Date.now()) {
+    return cached.items;
+  }
+
+  const response = await fetch(apiUrl(`/api/tmdb/${path}`), { signal });
   if (!response.ok) throw new Error('Não foi possível carregar o catálogo.');
 
   const data = (await response.json()) as TmdbResponse & { error?: string };
   if (data.error) throw new Error(data.error);
-  
-  return (data.results ?? []).filter((item) => item.poster_path || item.backdrop_path);
+
+  const items = (data.results ?? []).filter((item) => item.poster_path || item.backdrop_path);
+  catalogCache.set(path, { items, expiresAt: Date.now() + CACHE_TTL_MS });
+  return items;
+}
+
+export function prefetchCatalog(path: string) {
+  const cached = catalogCache.get(path);
+  if (cached && cached.expiresAt > Date.now()) return;
+  getCatalog(path).catch(() => {});
 }
 
 export async function getCatalogPaginated(path: string, page = 1, signal?: AbortSignal) {
   const separator = path.includes('?') ? '&' : '?';
-  const response = await fetch(`/api/tmdb/${path}${separator}page=${page}`, { signal });
+  const response = await fetch(apiUrl(`/api/tmdb/${path}${separator}page=${page}`), { signal });
   if (!response.ok) throw new Error('Não foi possível carregar o catálogo.');
 
   const data = (await response.json()) as TmdbPaginatedResponse & { error?: string };

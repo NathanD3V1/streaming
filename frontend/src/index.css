@@ -7,10 +7,159 @@
   --color-card-bg: #18181b;
 }
 
+html, body {
+  overflow-x: hidden;
+  max-width: 100%;
+}
+
 body {
   @apply bg-dark-bg text-gray-100 font-sans antialiased selection:bg-neon-purple selection:text-white;
   margin: 0;
-  overflow-x: hidden;
+}
+
+/* Controles claros para toque, teclado, controle remoto e Android TV. */
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #f5b82e;
+  outline-offset: 3px;
+}
+
+html.is-tv {
+  font-size: 16px;
+}
+
+html.is-tv :where(a, button, input, select, textarea, [tabindex]) {
+  scroll-margin-top: 5.5rem;
+  scroll-margin-bottom: 2.5rem;
+}
+
+html.is-tv .glass-nav {
+  backdrop-filter: none;
+  background-color: rgba(9, 9, 11, 0.94);
+}
+
+html.is-tv .backdrop-blur-sm,
+html.is-tv .backdrop-blur-md,
+html.is-tv .backdrop-blur-xl {
+  backdrop-filter: none;
+}
+
+html.is-tv :where(a, button, input, select, textarea, [tabindex]) {
+  transition-duration: 120ms;
+  transition-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.is-tv :where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 3px solid #f5b82e;
+  outline-offset: 4px;
+  transform: translateZ(0) scale(1.04);
+  will-change: transform;
+}
+
+/* A TV é usada a alguns metros de distância: cartões, textos e alvos de foco
+   precisam ocupar uma área maior sem mudar a experiência do celular. */
+html.is-tv .app-navbar {
+  background-color: rgba(9, 9, 11, 0.98);
+}
+
+html.is-tv .main-nav-inner {
+  height: 3.75rem;
+  max-width: 88rem;
+}
+
+html.is-tv .home-page {
+  padding-bottom: 3rem;
+}
+
+html.is-tv .home-content,
+html.is-tv .hero-carousel > .relative {
+  max-width: 88rem;
+}
+
+html.is-tv .hero-carousel {
+  min-height: min(68vh, 33rem);
+  padding-top: 5rem;
+  padding-bottom: 3.25rem;
+}
+
+html.is-tv .hero-carousel h1 {
+  max-width: 19ch;
+  font-size: clamp(2rem, 3.6vw, 3.25rem);
+}
+
+html.is-tv .media-rail-card {
+  width: 11.25rem;
+  min-width: 11.25rem;
+  max-width: 11.25rem;
+}
+
+html.is-tv .media-card {
+  border: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+html.is-tv .player-page {
+  max-width: 100rem;
+  margin: 0 auto;
+  padding: 2rem 3.5rem 3rem;
+}
+
+html.is-tv .player-surface {
+  border-radius: 1rem;
+}
+
+html.is-tv .player-topbar {
+  margin-bottom: 1.5rem;
+}
+
+.player-surface .plyr,
+.player-surface .plyr__video-wrapper,
+.player-surface .plyr video {
+  height: 100%;
+}
+
+.player-surface .plyr {
+  width: 100%;
+}
+
+/* Garante que o player próprio também preencha a janela no navegador. Os
+   players de CDN acionam a tela cheia nativa do Android pelo WebChromeClient. */
+.player-surface:fullscreen,
+.player-surface:-webkit-full-screen {
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  background: #000;
+}
+
+.player-surface:fullscreen .cdn-player-frame,
+.player-surface:-webkit-full-screen .cdn-player-frame,
+.player-surface:fullscreen .plyr,
+.player-surface:-webkit-full-screen .plyr {
+  width: 100vw;
+  height: 100dvh;
+}
+
+.player-surface:fullscreen .cdn-player-frame,
+.player-surface:-webkit-full-screen .cdn-player-frame {
+  display: block;
+  min-width: 100vw;
+  min-height: 100dvh;
+}
+
+@media (max-width: 639px) {
+  .player-page {
+    padding-bottom: calc(1.5rem + env(safe-area-inset-bottom));
+  }
+
+  .player-surface .plyr__controls {
+    padding: 0.45rem;
+  }
+}
+
+@media (min-width: 1024px) and (hover: none) {
+  html { font-size: 18px; }
 }
 
 .poster-placeholder {
@@ -22,7 +171,8 @@ body {
 
 /* Custom Scrollbar */
 ::-webkit-scrollbar {
-  width: 8px;
+  width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: #09090b; 
@@ -33,6 +183,14 @@ body {
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #52525b; 
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Glass effect for navbar */

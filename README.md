@@ -35,6 +35,17 @@ npm start
 
 O servidor publica a interface já compilada quando `frontend/dist` existe.
 
+## Android (celular, emulador e Android TV)
+
+O pacote Android fica em `frontend/android` e mantém a interface local no aparelho. As fontes de vídeo continuam as mesmas configuradas pela aplicação; para a API funcionar dentro do aplicativo, ela precisa saber o endereço HTTPS público do seu serviço no Render.
+
+1. Em `frontend`, copie `.env.android.example` para `.env.android` e troque o valor pelo endereço do seu serviço Render (sem a barra final).
+2. Caso o Render use a variável `CORS_ORIGIN`, inclua `http://localhost` entre as origens permitidas e faça o redeploy.
+3. Instale o Android Studio com o SDK Android e defina um emulador ou conecte seu aparelho com depuração USB.
+4. Execute `npm run android:debug`. O APK instalável ficará em `frontend/android/app/build/outputs/apk/debug/app-debug.apk`.
+
+Para abrir o projeto no Android Studio, execute `npm run android:open`. O aplicativo é compatível com toque, teclado e controle remoto: a versão de TV aparece no launcher de Android TV e usa indicadores de foco visíveis.
+
 ## Formatos de fonte
 
 - `file`: URL direta HTTPS/HTTP de MP4, WebM ou MOV com CORS habilitado pelo servidor de mídia.

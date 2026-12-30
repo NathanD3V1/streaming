@@ -1,9 +1,14 @@
-import { ArrowLeft, Cast, Captions, ChevronRight, LoaderCircle, Play, Radio, Server, SkipForward, Tv, X } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { ArrowLeft, Bookmark, Cast, Captions, Check, ChevronRight, ExternalLink, LoaderCircle, Maximize2, Minimize2, Play, Radio, Server, SkipForward, Tv, X } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { getTitle, imageUrl, type MediaItem, type MediaType, type Episode } from '../lib/tmdb';
 import { saveToHistory } from '../lib/watchHistory';
+import { isInWatchlist, toggleWatchlist, WATCHLIST_EVENT } from '../lib/watchlist';
+
 import { useCast } from '../lib/useCast';
+import { apiUrl, backendOrigin } from '../lib/api';
+import { buildWarezCdnChannelUrl, buildWarezCdnEmbedUrl, WAREZCDN_IFRAME_ATTRS } from '../lib/warezcdn';
+
 import { Plyr } from 'plyr-react';
 import 'plyr/dist/plyr.css';
 
@@ -23,12 +28,31 @@ export default function Player() {
   const season = params.get('season');
   const episode = params.get('episode');
   const isSeries = type === 'tv';
+  const isChannel = type === 'canal';
+  const customEmbedUrl = params.get('url');
+  const customTitle = params.get('title');
   const [item, setItem] = useState<MediaItem | null>(null);
   const [sources, setSources] = useState<PlaybackSource[]>([]);
   const [activeSource, setActiveSource] = useState(0);
   const [status, setStatus] = useState('Carregando player...');
   const [error, setError] = useState('');
+  const [showSendToTvModal, setShowSendToTvModal] = useState(false);
+  const [castNotice, setCastNotice] = useState('');
+  const [saved, setSaved] = useState(false);
+  const [isAppFullscreen, setIsAppFullscreen] = useState(false);
+  const playerSurfaceRef = useRef<HTMLElement>(null);
   const cast = useCast();
+  const isAndroidApp = Boolean(window.AndroidCast?.isAndroid?.());
+  const isTvApp = Boolean(window.AndroidCast?.isTv?.());
+
+  useEffect(() => {
+    if (!item) return;
+    const mediaType: MediaType = isSeries ? 'tv' : 'movie';
+    const sync = () => setSaved(isInWatchlist(item.id, mediaType));
+    sync();
+    window.addEventListener(WATCHLIST_EVENT, sync);
+    return () => window.removeEventListener(WATCHLIST_EVENT, sync);
+  }, [item, isSeries]);
 
   // Próximo episódio
   const [nextEpisode, setNextEpisode] = useState<NextEpisodeInfo | null>(null);
@@ -39,7 +63,7 @@ export default function Player() {
   useEffect(() => {
     const controller = new AbortController();
     const endpoint = isSeries ? `/api/tmdb/tv/${id}` : `/api/tmdb/movie/${id}`;
-    fetch(endpoint, { signal: controller.signal })
+    fetch(apiUrl(endpoint), { signal: controller.signal })
       .then((response) => (response.ok ? (response.json() as Promise<MediaItem>) : Promise.reject()))
       .then(setItem)
       .catch(() => {});
@@ -63,7 +87,7 @@ export default function Player() {
       season: season ? Number(season) : undefined,
       episode: episode ? Number(episode) : undefined,
     });
-  }, [item, id, type, season, episode]);
+  }, [item, id, type, season, episode, sources, activeSource]);
 
   // Busca informações do próximo episódio
   useEffect(() => {
@@ -77,7 +101,7 @@ export default function Player() {
     const currentEpisode = Number(episode);
 
     // Busca episódios da temporada atual
-    fetch(`/api/tmdb/tv/${id}/season/${currentSeason}`, { signal: controller.signal })
+    fetch(apiUrl(`/api/tmdb/tv/${id}/season/${currentSeason}`), { signal: controller.signal })
       .then((res) => res.ok ? res.json() : Promise.reject())
       .then((seasonData: { episodes?: Episode[] }) => {
         const episodes = seasonData.episodes ?? [];
@@ -97,7 +121,7 @@ export default function Player() {
           const nextSeasonData = seasons.find((s) => s.season_number === currentSeason + 1);
           if (nextSeasonData && nextSeasonData.episode_count > 0) {
             // Busca primeiro episódio da próxima temporada
-            fetch(`/api/tmdb/tv/${id}/season/${currentSeason + 1}`, { signal: controller.signal })
+            fetch(apiUrl(`/api/tmdb/tv/${id}/season/${currentSeason + 1}`), { signal: controller.signal })
               .then((res) => res.ok ? res.json() : Promise.reject())
               .then((nextSeasonInfo: { episodes?: Episode[] }) => {
                 const firstEp = nextSeasonInfo.episodes?.[0];
@@ -136,13 +160,13 @@ export default function Player() {
     setShowNextOverlay(false);
     setNextCountdown(10);
     
-    setTimeout(() => {
+    const sourceTimer = window.setTimeout(() => {
       const isTv = type === 'tv';
       const urlTv = isTv ? `/${season}/${episode}` : '';
       const queryTv = isTv ? `&s=${season}&e=${episode}` : '';
       
       const newSources: PlaybackSource[] = [
-        { id: 'warezcdn', name: 'WarezCDN', kind: 'embed', url: `https://warezcdn.sbs/${type === 'tv' ? 'serie' : 'filme'}/${id}${isTv ? `/${season}/${episode}` : ''}`, language: 'PT-BR', subtitles: [] },
+        { id: 'warezcdn', name: 'WarezCDN', kind: 'embed', url: isChannel ? (customEmbedUrl || buildWarezCdnChannelUrl(id || '')) : buildWarezCdnEmbedUrl({ type: isTv ? 'serie' : 'filme', id: id || '', season, episode }), language: 'PT-BR', subtitles: [] },
         { id: 'vidsrc_to', name: 'VidSrc.to', kind: 'embed', url: `https://vidsrc.to/embed/${type}/${id}${isTv ? `/${season}/${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },
         { id: 'vidsrc_cc', name: 'VidSrc CC', kind: 'embed', url: `https://vidsrc.cc/v2/embed/${type}/${id}${isTv ? `/${season}/${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },
         { id: 'vidsrc_me', name: 'VidSrc', kind: 'embed', url: `https://vidsrc.me/embed/${type}?tmdb=${id}${isTv ? `&season=${season}&ep=${episode}` : ''}`, language: 'Multi', subtitles: ['PT-BR'] },
@@ -160,11 +184,14 @@ export default function Player() {
       setStatus('');
     }, 500);
 
-    return () => controller.abort();
+    return () => {
+      controller.abort();
+      window.clearTimeout(sourceTimer);
+    };
   }, [episode, id, isSeries, season, type]);
 
-  const title = item ? getTitle(item) : 'Carregando...';
-  const backPath = item ? `/detalhes/${isSeries ? 'tv' : 'movie'}/${item.id}` : '/';
+  const title = isChannel ? (customTitle || `Canal ${id}`) : (item ? getTitle(item) : 'Carregando...');
+  const backPath = isChannel ? '/canais' : (item ? `/detalhes/${isSeries ? 'tv' : 'movie'}/${item.id}` : '/');
   const source = sources[activeSource];
 
   // Navega para o próximo episódio mantendo a mesma fonte
@@ -196,6 +223,26 @@ export default function Player() {
     return () => clearInterval(timer);
   }, [showNextOverlay, nextCountdown, goToNextEpisode]);
 
+  // Para players externos, a tela cheia do próprio CDN pode manter um vídeo
+  // menor dentro do WebView. Esta ação coloca o iframe inteiro em tela cheia.
+  useEffect(() => {
+    const syncFullscreen = () => setIsAppFullscreen(Boolean(document.fullscreenElement));
+    document.addEventListener('fullscreenchange', syncFullscreen);
+    return () => document.removeEventListener('fullscreenchange', syncFullscreen);
+  }, []);
+
+  const togglePlayerFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await playerSurfaceRef.current?.requestFullscreen();
+      }
+    } catch {
+      // Alguns provedores bloqueiam a API; o botão interno do player continua disponível.
+    }
+  };
+
   const handleCast = async () => {
     if (!cast.available) return;
 
@@ -205,7 +252,7 @@ export default function Player() {
     }
 
     if (source && source.kind !== 'embed') {
-      const fullUrl = `${window.location.origin}${source.url}`;
+      const fullUrl = `${backendOrigin()}${source.url}`;
       const subtitle = isSeries && season && episode
         ? `S${season.padStart(2, '0')}E${episode.padStart(2, '0')}`
         : undefined;
@@ -213,19 +260,37 @@ export default function Player() {
         ? imageUrl(item.backdrop_path, 'original')
         : undefined;
       await cast.castMedia(fullUrl, title, subtitle, poster ?? undefined);
+    } else if (source) {
+      setCastNotice('Esta fonte é um player incorporado. Para não espelhar a tela, use “Enviar vídeo à TV”; um aplicativo compatível na TV abre a própria fonte de reprodução.');
     }
   };
 
-  return <main className="min-h-screen bg-black px-4 py-5 text-white md:px-8"><div className="mx-auto max-w-6xl">
-    <div className="mb-5 flex items-center justify-between">
-      <Link to={backPath} className="inline-flex items-center gap-2 font-semibold text-gray-200 transition-colors hover:text-white"><ArrowLeft size={20} /> Voltar</Link>
+  const sendCurrentSourceToTv = () => {
+    if (!source) return;
+    const playbackUrl = source.url.startsWith('http') ? source.url : `${backendOrigin()}${source.url}`;
+    window.AndroidCast?.openVideoOnReceiver(playbackUrl, title);
+    setShowSendToTvModal(false);
+  };
+
+  return <main className="player-page min-h-screen bg-black px-3 pb-7 pt-[max(1rem,env(safe-area-inset-top))] text-white sm:px-5 md:px-8"><div className="mx-auto max-w-6xl">
+    <div className="player-topbar mb-5 flex flex-col gap-3 border-b border-white/10 pb-4 sm:flex-row sm:items-center sm:justify-between">
+      <Link to={backPath} className="inline-flex w-fit items-center gap-2 rounded-lg px-1 py-1 font-semibold text-gray-200 transition-colors hover:text-white"><ArrowLeft size={20} /> Voltar</Link>
       
-      <div className="flex items-center gap-3">
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={togglePlayerFullscreen}
+          className="flex items-center gap-2 rounded-full border border-white/20 bg-white/5 px-3 py-2 text-xs font-semibold text-gray-200 transition-colors hover:bg-white/10 hover:text-white sm:text-sm"
+          title={isAppFullscreen ? 'Sair da tela cheia' : 'Preencher toda a tela'}
+        >
+          {isAppFullscreen ? <Minimize2 size={17} /> : <Maximize2 size={17} />}
+          <span className="hidden sm:inline">{isAppFullscreen ? 'Sair da tela cheia' : 'Tela cheia'}</span>
+        </button>
         {/* Botão Próximo Episódio no header */}
         {isSeries && nextEpisode && !showNextOverlay && (
           <button
             onClick={goToNextEpisode}
-            className="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-2 text-sm font-semibold text-gray-300 transition-colors hover:bg-white/10 hover:text-white"
+            className="flex items-center gap-1.5 rounded-full border border-white/20 bg-white/5 px-3 py-2 text-xs font-semibold text-gray-300 transition-colors hover:bg-white/10 hover:text-white sm:text-sm"
             title={`Próximo: ${nextEpLabel} — ${nextEpisode.name}`}
           >
             <SkipForward size={16} />
@@ -233,11 +298,39 @@ export default function Player() {
           </button>
         )}
 
+        {/* Salvar para ver depois */}
+        {item && (
+          <button
+            onClick={() => setSaved(toggleWatchlist(item, isSeries ? 'tv' : 'movie'))}
+            className={`flex items-center gap-1.5 rounded-full border px-3 py-2 text-xs font-semibold transition-colors sm:text-sm ${
+              saved
+                ? 'border-amber-400/50 bg-amber-400/20 text-amber-300'
+                : 'border-white/20 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white'
+            }`}
+            title={saved ? 'Salvo na Minha Lista' : 'Salvar para ver depois'}
+          >
+            {saved ? <Check size={16} /> : <Bookmark size={16} />}
+            <span className="hidden sm:inline">{saved ? 'Salvo' : 'Salvar'}</span>
+          </button>
+        )}
+
+        {/* No Android, o envio abre a fonte de vídeo em outro reprodutor. Não usa espelhamento de tela. */}
+        {isAndroidApp && !isTvApp && (
+          <button
+            onClick={() => setShowSendToTvModal(true)}
+            className="flex items-center gap-2 rounded-full border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs font-semibold text-amber-300 transition-all hover:bg-amber-500/20 hover:text-amber-200 sm:px-4 sm:text-sm"
+            title="Enviar o vídeo para uma TV"
+          >
+            <Cast size={18} />
+            <span>Enviar à TV</span>
+          </button>
+        )}
+
         {/* Cast Button */}
         {cast.available && (
           <button
             onClick={handleCast}
-            className={`flex items-center gap-2 rounded-full px-4 py-2 text-sm font-semibold transition-all ${
+            className={`flex items-center gap-2 rounded-full px-3 py-2 text-xs font-semibold transition-all sm:px-4 sm:text-sm ${
               cast.connected
                 ? 'border border-neon-blue bg-neon-blue/15 text-neon-blue shadow-[0_0_12px_rgba(0,243,255,0.2)]'
                 : 'border border-white/20 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white'
@@ -247,14 +340,7 @@ export default function Player() {
             {cast.connected ? (
               <>
                 <Tv size={18} className="text-neon-blue" />
-                <span className="hidden sm:inline">{cast.casting ? 'Transmitindo' : cast.deviceName}</span>
-                <button
-                  onClick={(e) => { e.stopPropagation(); cast.stopCasting(); }}
-                  className="ml-1 rounded-full p-0.5 hover:bg-white/10"
-                  title="Desconectar"
-                >
-                  <X size={14} />
-                </button>
+                <span>{cast.casting ? 'Transmitindo' : cast.deviceName}</span>
               </>
             ) : (
               <>
@@ -267,9 +353,9 @@ export default function Player() {
       </div>
     </div>
 
-    <h1 className="mb-5 text-lg font-black md:text-xl">{title}{isSeries && season && episode ? ` — S${season.padStart(2, '0')}E${episode.padStart(2, '0')}` : ''}</h1>
-    <section className="relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-[#111] shadow-2xl">
-      {source?.kind === 'embed' && <iframe title={`Player: ${title}`} src={source.url} className="h-full w-full border-0" allow="autoplay; fullscreen; picture-in-picture" allowFullScreen onLoad={() => setStatus('')} />}
+    <h1 className="mb-4 text-base font-black leading-tight sm:mb-5 sm:text-lg md:text-xl">{title}{isSeries && season && episode ? ` — S${season.padStart(2, '0')}E${episode.padStart(2, '0')}` : ''}</h1>
+    <section ref={playerSurfaceRef} className="player-surface relative aspect-video overflow-hidden rounded-xl border border-white/10 bg-[#111] shadow-2xl sm:rounded-2xl">
+      {source?.kind === 'embed' && <iframe title={`Player: ${title}`} src={source.url} className="cdn-player-frame h-full w-full border-0 bg-black" {...WAREZCDN_IFRAME_ATTRS} onLoad={() => setStatus('')} />}
       {source && source.kind !== 'embed' && (
         <Plyr 
           source={{
@@ -329,13 +415,13 @@ export default function Player() {
 
     {/* Barra de navegação de episódios */}
     {isSeries && season && episode && (
-      <div className="mt-4 flex items-center justify-between rounded-xl border border-white/10 bg-white/5 px-4 py-3">
-        <div className="flex items-center gap-3">
+      <div className="mt-4 flex flex-col gap-3 rounded-xl border border-white/10 bg-white/5 px-3 py-3 sm:flex-row sm:items-center sm:justify-between sm:px-4">
+        <div className="flex min-w-0 items-center gap-3">
           <span className="text-sm font-semibold text-gray-300">
             Temporada {season}, Episódio {episode}
           </span>
         </div>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {nextEpisode && (
             <button
               onClick={goToNextEpisode}
@@ -379,6 +465,56 @@ export default function Player() {
       </div>
     )}
 
-    {source && <section className="mt-5 flex flex-wrap items-center gap-3"><span className="inline-flex items-center gap-2 text-sm text-gray-300"><Server size={16} /> {source.name}</span><span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">Áudio: {source.language}</span>{source.subtitles.length > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold"><Captions size={14} /> Legendas: {source.subtitles.join(', ')}</span>}{sources.length > 1 && <div className="ml-auto flex flex-wrap gap-2">{sources.map((entry, index) => <button key={entry.id} onClick={() => { setActiveSource(index); setError(''); setStatus('Trocando de fonte...'); }} className={`rounded-lg border px-3 py-2 text-xs font-semibold ${activeSource === index ? 'border-neon-purple bg-neon-purple/20' : 'border-white/20 bg-white/5 hover:bg-white/10'}`}>{entry.kind === 'embed' ? <Radio className="mr-1 inline" size={13} /> : <Play className="mr-1 inline" size={13} />}{entry.name}</button>)}</div>}</section>}
+    {castNotice && (
+      <div className="mt-4 flex items-start gap-3 rounded-xl border border-amber-400/25 bg-amber-400/10 px-4 py-3 text-sm text-amber-50">
+        <Tv size={19} className="mt-0.5 shrink-0 text-amber-300" />
+        <p className="flex-1 leading-relaxed">{castNotice}</p>
+        <button onClick={() => setCastNotice('')} className="rounded-md p-1 text-amber-100/70 hover:bg-white/10 hover:text-white" aria-label="Fechar aviso"><X size={16} /></button>
+      </div>
+    )}
+
+    {source && <section className="mt-5 rounded-xl border border-white/10 bg-white/[0.03] p-3 sm:p-4"><div className="flex flex-wrap items-center gap-2.5"><span className="inline-flex items-center gap-2 text-sm text-gray-300"><Server size={16} /> {source.name}</span><span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold">Áudio: {source.language}</span>{source.subtitles.length > 0 && <span className="inline-flex items-center gap-1 rounded-full bg-white/10 px-3 py-1 text-xs font-semibold"><Captions size={14} /> Legendas: {source.subtitles.join(', ')}</span>}</div>{sources.length > 1 && <div role="tablist" aria-label="Escolher fonte de reprodução" className="no-scrollbar mt-3 flex max-w-full gap-2 overflow-x-auto pb-1">{sources.map((entry, index) => <button key={entry.id} role="tab" aria-selected={activeSource === index} onClick={() => { setActiveSource(index); setError(''); setStatus('Trocando de fonte...'); setCastNotice(''); }} className={`shrink-0 whitespace-nowrap rounded-lg border px-3 py-2 text-xs font-semibold ${activeSource === index ? 'border-neon-purple bg-neon-purple/20' : 'border-white/20 bg-white/5 hover:bg-white/10'}`}>{entry.kind === 'embed' ? <Radio className="mr-1 inline" size={13} /> : <Play className="mr-1 inline" size={13} />}{entry.name}</button>)}</div>}</section>}
+    {showSendToTvModal && (
+      <div
+        className="fixed inset-0 z-50 flex items-end justify-center bg-black/80 p-4 backdrop-blur-sm sm:items-center"
+        onClick={() => setShowSendToTvModal(false)}
+      >
+        <div
+          className="w-full max-w-md rounded-2xl border border-amber-400/25 bg-[#121216] p-5 text-white shadow-2xl"
+          onClick={(e) => e.stopPropagation()}
+        >
+          <div className="mb-3 flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-amber-500/15 text-amber-300">
+                <Tv size={20} />
+              </div>
+              <div>
+                <h2 className="text-base font-bold">Enviar vídeo para a TV</h2>
+                <p className="text-xs text-gray-400">A TV reproduz a fonte; a tela do celular não é espelhada.</p>
+              </div>
+            </div>
+            <button
+              onClick={() => setShowSendToTvModal(false)}
+              className="rounded-lg p-1.5 text-gray-400 hover:bg-white/10 hover:text-white"
+              aria-label="Fechar"
+            >
+              <X size={18} />
+            </button>
+          </div>
+
+          <button
+            onClick={sendCurrentSourceToTv}
+            disabled={!source}
+            className="flex w-full items-center gap-3 rounded-xl border border-amber-400/35 bg-amber-500/15 px-4 py-3 text-left transition-colors hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <ExternalLink size={20} className="shrink-0 text-amber-300" />
+            <div className="flex-1">
+              <p className="text-sm font-bold text-amber-100">Escolher aplicativo ou TV</p>
+              <p className="text-xs text-gray-300">Envia a fonte atual para apps de vídeo compatíveis, como Web Video Caster, SmartThings ou VLC.</p>
+            </div>
+          </button>
+        </div>
+      </div>
+    )}
   </div></main>;
 }

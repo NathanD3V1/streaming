@@ -4,44 +4,63 @@ import { Link } from 'react-router-dom';
 import HeroCarousel from '../components/HeroCarousel';
 import MediaCard from '../components/MediaCard';
 import ChristmasSection from '../components/ChristmasSection';
-import { fallbackReleases, getCatalog, type MediaItem } from '../lib/tmdb';
-import { getWatchHistory, historyToMediaItem, removeFromHistory, getProgressPercent, type WatchHistoryEntry } from '../lib/watchHistory';
+import { fallbackReleases, getCatalog, prefetchCatalog, type MediaItem } from '../lib/tmdb';
+import {
+  getWatchHistory,
+  historyToMediaItem,
+  removeFromHistory,
+  getProgressPercent,
+  type WatchHistoryEntry,
+} from '../lib/watchHistory';
+import {
+  getWatchlist,
+  removeFromWatchlist,
+  WATCHLIST_EVENT,
+  watchlistToMediaItem,
+  type WatchlistEntry,
+} from '../lib/watchlist';
 
 interface GenreSection {
   id: number;
   name: string;
   items: MediaItem[];
-  accent: 'purple' | 'blue';
+  accent: 'gold' | 'blue';
   link: string;
 }
 
 const HOME_GENRES = [
-  { id: 28, name: 'Ação', accent: 'purple' as const },
+  { id: 28, name: 'Ação', accent: 'gold' as const },
   { id: 35, name: 'Comédia', accent: 'blue' as const },
-  { id: 12, name: 'Aventura', accent: 'purple' as const },
+  { id: 12, name: 'Aventura', accent: 'gold' as const },
   { id: 27, name: 'Terror', accent: 'blue' as const },
-  { id: 53, name: 'Suspense', accent: 'purple' as const },
+  { id: 53, name: 'Suspense', accent: 'gold' as const },
   { id: 878, name: 'Ficção Científica', accent: 'blue' as const },
-  { id: 18, name: 'Drama', accent: 'purple' as const },
+  { id: 18, name: 'Drama', accent: 'gold' as const },
   { id: 16, name: 'Animação', accent: 'blue' as const },
 ];
 
 interface SectionHeadingProps {
   title: string;
-  accent: 'purple' | 'blue';
+  accent: 'gold' | 'blue';
   href?: string;
   action?: string;
 }
 
 function SectionHeading({ title, accent, href, action = 'Ver todos' }: SectionHeadingProps) {
-  const accentClass = accent === 'blue' ? 'border-neon-blue' : 'border-neon-purple';
+  const accentClass = accent === 'blue' ? 'border-neon-blue' : 'border-amber-400';
 
   return (
-    <div className="mb-5 flex items-center justify-between gap-4">
-      <h2 className={`border-l-4 ${accentClass} pl-3 text-xl font-bold text-white sm:text-2xl`}>{title}</h2>
+    <div className="mb-2 flex items-center justify-between gap-3">
+      <h2 className={`border-l-4 ${accentClass} pl-3 text-base font-extrabold tracking-tight text-white sm:text-xl`}>
+        {title}
+      </h2>
       {href && (
-        <Link to={href} className="group flex shrink-0 items-center gap-1 text-sm font-semibold text-gray-400 transition-colors hover:text-white">
-          {action} <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
+        <Link
+          to={href}
+          className="group flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-gray-400 transition-colors hover:bg-white/5 hover:text-white sm:text-sm"
+        >
+          {action}
+          <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
         </Link>
       )}
     </div>
@@ -49,10 +68,30 @@ function SectionHeading({ title, accent, href, action = 'Ver todos' }: SectionHe
 }
 
 const EXPLORE_LINKS = [
-  { to: '/filmes', label: 'Filmes', description: 'Escolha seu próximo filme', Icon: Clapperboard, tone: 'from-neon-purple/25 to-neon-purple/5' },
-  { to: '/series', label: 'Séries', description: 'Histórias para maratonar', Icon: Tv, tone: 'from-neon-blue/25 to-neon-blue/5' },
-  { to: '/animes', label: 'Animes', description: 'Universos sem limite', Icon: Sparkles, tone: 'from-pink-500/25 to-pink-500/5' },
+  {
+    to: '/filmes',
+    label: 'Filmes',
+    description: 'Lançamentos e clássicos',
+    Icon: Clapperboard,
+    tone: 'from-amber-500/20 to-amber-500/5 border-amber-400/20',
+  },
+  {
+    to: '/series',
+    label: 'Séries',
+    description: 'Episódios para maratonar',
+    Icon: Tv,
+    tone: 'from-neon-blue/20 to-neon-blue/5 border-neon-blue/20',
+  },
+  {
+    to: '/animes',
+    label: 'Animes',
+    description: 'Temporadas e sagas',
+    Icon: Sparkles,
+    tone: 'from-neon-purple/20 to-neon-purple/5 border-neon-purple/20',
+  },
 ] as const;
+
+const RAIL_CARD_CLASS = 'media-rail-card w-[38vw] min-w-[122px] max-w-[186px] shrink-0 sm:w-[160px] md:w-[178px] lg:w-[190px]';
 
 export default function Home() {
   const [releases, setReleases] = useState<MediaItem[]>(fallbackReleases);
@@ -61,14 +100,22 @@ export default function Home() {
   const [genreSections, setGenreSections] = useState<GenreSection[]>([]);
   const [activeHero, setActiveHero] = useState(0);
   const [hasError, setHasError] = useState(false);
-  const [watchHistory, setWatchHistory] = useState<WatchHistoryEntry[]>([]);
+  const [watchHistory, setWatchHistory] = useState<WatchHistoryEntry[]>(() => getWatchHistory());
+  const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(() => getWatchlist());
 
-  // Carrega histórico e atualiza quando a janela ganha foco (volta do Player)
   useEffect(() => {
-    setWatchHistory(getWatchHistory());
-    const onFocus = () => setWatchHistory(getWatchHistory());
+    const syncHistory = () => setWatchHistory(getWatchHistory());
+    const syncList = () => setWatchlist(getWatchlist());
+    const onFocus = () => {
+      syncHistory();
+      syncList();
+    };
     window.addEventListener('focus', onFocus);
-    return () => window.removeEventListener('focus', onFocus);
+    window.addEventListener(WATCHLIST_EVENT, syncList);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      window.removeEventListener(WATCHLIST_EVENT, syncList);
+    };
   }, []);
 
   const handleRemoveFromHistory = (entry: WatchHistoryEntry) => {
@@ -79,29 +126,30 @@ export default function Home() {
   useEffect(() => {
     const controller = new AbortController();
 
-    // Fetch main sections
     Promise.all([
       getCatalog('now-playing', controller.signal),
       getCatalog('trending/week', controller.signal),
       getCatalog('top-rated', controller.signal),
     ])
       .then(([nowPlaying, trend, top]) => {
-        setReleases(nowPlaying.slice(0, 12));
-        setTrending(trend.slice(0, 12));
-        setTopRated(top.slice(0, 6));
+        setReleases(nowPlaying.slice(0, 14));
+        setTrending(trend.slice(0, 14));
+        setTopRated(top.slice(0, 12));
         setActiveHero(0);
+
+        prefetchCatalog('popular-tv');
+        prefetchCatalog('discover/tv?with_genres=16');
       })
       .catch((error: unknown) => {
         if ((error as Error).name !== 'AbortError') setHasError(true);
       });
 
-    // Fetch genre sections in parallel
     Promise.allSettled(
       HOME_GENRES.map((genre) =>
         getCatalog(`genre/${genre.id}`, controller.signal).then((items) => ({
           id: genre.id,
           name: genre.name,
-          items: items.slice(0, 6),
+          items: items.slice(0, 12),
           accent: genre.accent,
           link: `/genero/${genre.id}`,
         }))
@@ -118,49 +166,78 @@ export default function Home() {
   }, []);
 
   return (
-    <div className="pb-20">
+    <div className="home-page pb-24 md:pb-16">
       <HeroCarousel items={releases} activeIndex={activeHero} onSelect={setActiveHero} />
 
-      <div className="container mx-auto mt-8 space-y-14 px-4">
+      <div className="home-content relative z-10 mx-auto mt-5 max-w-7xl space-y-8 px-4 sm:mt-8 sm:space-y-11 sm:px-6">
         {hasError && (
-          <p className="rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-100">
+          <p className="rounded-xl border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-100">
             O catálogo não pôde ser atualizado agora. Confira os títulos em destaque enquanto tentamos reconectar.
           </p>
+        )}
+
+        {/* Minha Lista (Salvos para ver depois) */}
+        {watchlist.length > 0 && (
+          <section>
+            <SectionHeading title="Minha lista" accent="gold" href="/salvos" action="Gerenciar" />
+            <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
+              {watchlist.slice(0, 12).map((entry) => (
+                <div key={`saved-${entry.type}-${entry.id}`} className={`group relative ${RAIL_CARD_CLASS}`}>
+                  <MediaCard item={watchlistToMediaItem(entry)} />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      removeFromWatchlist(entry.id, entry.type);
+                    }}
+                    className="absolute right-2 top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/80 text-gray-300 opacity-0 transition-opacity hover:bg-red-500/90 hover:text-white group-hover:opacity-100 focus-visible:opacity-100"
+                    title="Remover da Minha Lista"
+                    aria-label={`Remover ${entry.title} da Minha Lista`}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+              ))}
+            </div>
+          </section>
         )}
 
         {/* Continuar Assistindo */}
         {watchHistory.length > 0 && (
           <section>
             <SectionHeading title="Continuar assistindo" accent="blue" />
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-              {watchHistory.slice(0, 6).map((entry) => {
+            <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
+              {watchHistory.slice(0, 10).map((entry) => {
                 const progress = getProgressPercent(entry);
                 const mediaItem = historyToMediaItem(entry);
                 return (
-                  <div key={`history-${entry.type}-${entry.id}-${entry.season ?? 0}-${entry.episode ?? 0}`} className="relative">
+                  <div
+                    key={`history-${entry.type}-${entry.id}-${entry.season ?? 0}-${entry.episode ?? 0}`}
+                    className={`group relative ${RAIL_CARD_CLASS}`}
+                  >
                     <MediaCard item={mediaItem} />
-                    {/* Barra de progresso */}
                     {progress !== null && (
-                      <div className="absolute bottom-0 left-0 right-0 h-1 bg-white/20 rounded-b-xl overflow-hidden">
-                        <div
-                          className="h-full bg-neon-blue transition-all"
-                          style={{ width: `${progress}%` }}
-                        />
+                      <div className="pointer-events-none absolute bottom-0 left-0 right-0 h-1 overflow-hidden rounded-b-xl bg-white/20">
+                        <div className="h-full bg-amber-400 transition-all" style={{ width: `${progress}%` }} />
                       </div>
                     )}
-                    {/* Episódio label para séries */}
                     {entry.season != null && entry.episode != null && (
-                      <span className="absolute right-2 top-10 rounded bg-black/70 px-1.5 py-0.5 text-[10px] font-bold text-white backdrop-blur-sm">
+                      <span className="pointer-events-none absolute right-2 top-8 rounded bg-black/80 px-1.5 py-0.5 text-[10px] font-bold text-white sm:top-10">
                         S{String(entry.season).padStart(2, '0')}E{String(entry.episode).padStart(2, '0')}
                       </span>
                     )}
-                    {/* Botão remover */}
                     <button
-                      onClick={(e) => { e.preventDefault(); e.stopPropagation(); handleRemoveFromHistory(entry); }}
-                      className="absolute right-2 bottom-12 rounded-full bg-black/60 p-1 text-gray-400 opacity-0 transition-opacity hover:bg-black/80 hover:text-white group-hover:opacity-100 [div:hover>&]:opacity-100"
+                      type="button"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        handleRemoveFromHistory(entry);
+                      }}
+                      className="absolute right-2 bottom-12 flex h-7 w-7 items-center justify-center rounded-full bg-black/80 text-gray-300 opacity-0 transition-opacity hover:bg-black hover:text-white group-hover:opacity-100 focus-visible:opacity-100"
                       title="Remover do histórico"
                     >
-                      <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                      <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                     </button>
                   </div>
                 );
@@ -169,43 +246,52 @@ export default function Home() {
           </section>
         )}
 
-        <section aria-labelledby="explore-heading">
-          <div className="mb-5">
-            <p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-neon-blue">Encontre algo novo</p>
-            <h2 id="explore-heading" className="text-2xl font-black text-white sm:text-3xl">Explore do seu jeito</h2>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {EXPLORE_LINKS.map(({ to, label, description, Icon, tone }) => (
-              <Link
-                key={to}
-                to={to}
-                className={`group relative overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br ${tone} p-5 transition-transform duration-300 hover:-translate-y-1 hover:border-white/25`}
-              >
-                <Icon className="mb-7 h-6 w-6 text-white" aria-hidden="true" />
-                <p className="text-lg font-bold text-white">{label}</p>
-                <p className="mt-1 text-sm text-gray-400">{description}</p>
-                <ArrowRight className="absolute bottom-5 right-5 h-5 w-5 text-white/60 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-              </Link>
-            ))}
-          </div>
-        </section>
-
-        {/* Em Alta */}
+        {/* Em Alta Agora */}
         <section>
-          <SectionHeading title="Em alta agora" accent="blue" href="/em-alta" />
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {trending.slice(0, 6).map((item) => (
-              <MediaCard key={`${item.media_type ?? 'movie'}-${item.id}`} item={item} />
+          <SectionHeading title="Em alta agora" accent="gold" href="/em-alta" />
+          <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
+            {trending.map((item, idx) => (
+              <div key={`${item.media_type ?? 'movie'}-${item.id}`} className={`relative ${RAIL_CARD_CLASS}`}>
+                <MediaCard item={item} />
+                {idx < 10 && (
+                  <span className="pointer-events-none absolute right-2 top-2 rounded-md border border-amber-400/40 bg-black/80 px-1.5 py-0.5 text-[10px] font-black text-amber-300 sm:right-2.5 sm:top-2.5 sm:text-[11px]">
+                    #{idx + 1}
+                  </span>
+                )}
+              </div>
             ))}
           </div>
         </section>
 
         {/* Lançamentos */}
         <section>
-          <SectionHeading title="Lançamentos" accent="purple" href="/filmes" />
-          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
-            {releases.slice(0, 6).map((item) => (
-              <MediaCard key={item.id} item={item} />
+          <SectionHeading title="Lançamentos" accent="blue" href="/filmes" />
+          <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
+            {releases.map((item) => (
+              <MediaCard key={item.id} item={item} className={RAIL_CARD_CLASS} />
+            ))}
+          </div>
+        </section>
+
+        {/* Acesso rápido por categoria */}
+        <section aria-labelledby="explore-heading">
+          <div className="mb-2.5">
+            <h2 id="explore-heading" className="text-base font-extrabold tracking-tight text-white sm:text-xl">
+              Categorias
+            </h2>
+          </div>
+          <div className="grid grid-cols-3 gap-2 sm:gap-4">
+            {EXPLORE_LINKS.map(({ to, label, description, Icon, tone }) => (
+              <Link
+                key={to}
+                to={to}
+                className={`group relative overflow-hidden rounded-2xl border bg-gradient-to-br ${tone} p-3 transition-transform duration-150 hover:-translate-y-0.5 sm:p-5`}
+              >
+                <Icon className="mb-2 h-5 w-5 text-white sm:mb-4 sm:h-6 sm:w-6" aria-hidden="true" />
+                <p className="text-xs font-bold text-white sm:text-lg">{label}</p>
+                <p className="mt-0.5 hidden text-xs text-gray-300 sm:block">{description}</p>
+                <ArrowRight className="absolute bottom-4 right-4 hidden h-4 w-4 text-white/60 transition-transform group-hover:translate-x-1 sm:block" aria-hidden="true" />
+              </Link>
             ))}
           </div>
         </section>
@@ -213,33 +299,25 @@ export default function Home() {
         {/* Especial de Natal */}
         <ChristmasSection />
 
-        {/* Genre Sections */}
-        {genreSections.length > 0 && (
-          <section className="space-y-10 rounded-3xl border border-white/5 bg-white/[0.02] p-4 sm:p-6">
-            <div>
-              <p className="mb-1 text-xs font-bold uppercase tracking-[0.18em] text-neon-purple">Para cada clima</p>
-              <h2 className="text-2xl font-black text-white sm:text-3xl">Explore por gênero</h2>
+        {/* Trilhos por Gênero */}
+        {genreSections.map((section) => (
+          <section key={section.id}>
+            <SectionHeading title={section.name} accent={section.accent} href={section.link} />
+            <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
+              {section.items.map((item) => (
+                <MediaCard key={item.id} item={item} className={RAIL_CARD_CLASS} />
+              ))}
             </div>
-            {genreSections.map((section) => (
-              <div key={section.id}>
-                <SectionHeading title={section.name} accent={section.accent} href={section.link} />
-                <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
-                  {section.items.map((item) => (
-                    <MediaCard key={item.id} item={item} />
-                  ))}
-                </div>
-              </div>
-            ))}
           </section>
-        )}
+        ))}
 
         {/* Mais Bem Avaliados */}
         {topRated.length > 0 && (
           <section>
-            <SectionHeading title="Mais bem avaliados" accent="blue" href="/top-rated" />
-            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4">
+            <SectionHeading title="Mais bem avaliados" accent="gold" href="/top-rated" />
+            <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
               {topRated.map((item) => (
-                <MediaCard key={item.id} item={item} />
+                <MediaCard key={item.id} item={item} className={RAIL_CARD_CLASS} />
               ))}
             </div>
           </section>

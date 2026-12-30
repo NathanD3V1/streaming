@@ -1,12 +1,16 @@
 import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom';
 import Navbar from './components/Navbar';
+import MobileBottomNav from './components/MobileBottomNav';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import Animes from './pages/Animes';
 import Details from './pages/Details';
 import Player from './pages/Player';
 import Search from './pages/Search';
+import Watchlist from './pages/Watchlist';
+import Canais from './pages/Canais';
 import { GENRES } from './lib/tmdb';
+import { useTvSpatialNav } from './lib/useTvSpatialNav';
 
 function GenreCatalog() {
   const { genreId } = useParams();
@@ -19,26 +23,36 @@ function GenreCatalog() {
   );
 }
 
+function AppShell() {
+  useTvSpatialNav();
+  return (
+    <div className="min-h-screen bg-dark-bg text-white">
+      <Navbar />
+      <main>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/filmes" element={<Catalog title="Filmes" endpoint="now-playing" filterMode="movie" />} />
+          <Route path="/series" element={<Catalog title="Séries" endpoint="popular-tv" accent="blue" filterMode="tv" />} />
+          <Route path="/animes" element={<Animes />} />
+          <Route path="/em-alta" element={<Catalog title="Em Alta" endpoint="trending/week" accent="blue" filterMode="trending" />} />
+          <Route path="/top-rated" element={<Catalog title="Mais Bem Avaliados" endpoint="top-rated" />} />
+          <Route path="/genero/:genreId" element={<GenreCatalog />} />
+          <Route path="/buscar" element={<Search />} />
+          <Route path="/salvos" element={<Watchlist />} />
+          <Route path="/canais" element={<Canais />} />
+          <Route path="/detalhes/:type/:id" element={<Details />} />
+          <Route path="/player/:type/:id" element={<Player />} />
+        </Routes>
+      </main>
+      <MobileBottomNav />
+    </div>
+  );
+}
+
 function App() {
   return (
     <BrowserRouter>
-      <div className="min-h-screen bg-dark-bg text-white">
-        <Navbar />
-        <main>
-          <Routes>
-            <Route path="/" element={<Home />} />
-            <Route path="/filmes" element={<Catalog title="Filmes" endpoint="now-playing" filterMode="movie" />} />
-            <Route path="/series" element={<Catalog title="Séries" endpoint="popular-tv" accent="blue" filterMode="tv" />} />
-            <Route path="/animes" element={<Animes />} />
-            <Route path="/em-alta" element={<Catalog title="Em Alta" endpoint="trending/week" accent="blue" filterMode="trending" />} />
-            <Route path="/top-rated" element={<Catalog title="Mais Bem Avaliados" endpoint="top-rated" />} />
-            <Route path="/genero/:genreId" element={<GenreCatalog />} />
-            <Route path="/buscar" element={<Search />} />
-            <Route path="/detalhes/:type/:id" element={<Details />} />
-            <Route path="/player/:type/:id" element={<Player />} />
-          </Routes>
-        </main>
-      </div>
+      <AppShell />
     </BrowserRouter>
   );
 }
