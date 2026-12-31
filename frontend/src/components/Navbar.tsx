@@ -83,8 +83,8 @@ export default function Navbar() {
       <header
         className={`app-navbar fixed top-0 left-0 right-0 z-50 transition-colors duration-200 pt-[env(safe-area-inset-top)] ${
           scrolled || isMenuOpen || isSearchOpen
-            ? 'border-b border-white/10 bg-[#09090B]/95 shadow-lg shadow-black/40'
-            : 'bg-gradient-to-b from-black/85 via-black/45 to-transparent'
+            ? 'border-b border-white/10 bg-[#09090B]/98 shadow-lg shadow-black/40 backdrop-blur-md'
+            : 'border-b border-white/5 bg-[#09090B]/92 backdrop-blur-md'
         }`}
       >
         <div className="main-nav-inner mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-6">
@@ -97,7 +97,7 @@ export default function Navbar() {
               <span className="flex h-7 w-7 items-center justify-center rounded-lg border border-amber-400/40 bg-black text-sm font-black text-amber-400 shadow-[0_0_12px_rgba(245,184,46,0.25)] sm:h-8 sm:w-8 sm:text-base">
                 C
               </span>
-              <span className="text-base font-black tracking-tight text-white sm:text-xl">
+              <span className="hidden text-base font-black tracking-tight text-white min-[430px]:inline sm:text-xl">
                 CNPJOTO<span className="text-amber-400">.</span>
               </span>
             </Link>
@@ -110,15 +110,15 @@ export default function Navbar() {
                 setIsSearchOpen(false);
               }}
               aria-expanded={isMenuOpen}
-              aria-label={isMenuOpen ? 'Fechar menu de navegação' : 'Abrir menu de navegação'}
-              className={`flex min-w-0 items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-colors sm:gap-2 sm:px-3.5 sm:text-sm ${
+              aria-label={isMenuOpen ? 'Fechar menu Explorar' : `Abrir menu Explorar (seção atual: ${currentSection})`}
+              className={`flex min-w-0 items-center gap-1.5 rounded-full border px-3 py-2.5 text-xs font-semibold transition-colors sm:gap-2 sm:px-3.5 sm:text-sm ${
                 isMenuOpen
                   ? 'border-amber-400/60 bg-amber-400/15 text-amber-300'
                   : 'border-white/15 bg-white/10 text-gray-100 hover:border-white/30 hover:bg-white/15'
               }`}
             >
               {isMenuOpen ? <X className="h-3.5 w-3.5 shrink-0 sm:h-4 sm:w-4" /> : <Compass className="h-3.5 w-3.5 shrink-0 text-amber-400 sm:h-4 sm:w-4" />}
-              <span className="hidden truncate min-[375px]:inline">{currentSection}</span>
+              <span className="truncate">Explorar</span>
             </button>
           </div>
 
@@ -126,14 +126,14 @@ export default function Navbar() {
             <Link
               to="/salvos"
               aria-label="Abrir Minha Lista"
-              className={`relative flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
+              className={`relative flex items-center gap-1.5 rounded-full border px-3 py-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
                 location.pathname === '/salvos'
                   ? 'border-amber-400/60 bg-amber-400/15 text-amber-300'
                   : 'border-white/15 bg-white/10 text-gray-100 hover:border-white/30 hover:bg-white/15'
               }`}
             >
               <Bookmark className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              <span className="hidden sm:inline">Salvos</span>
+              <span>Salvos</span>
               {savedCount > 0 && (
                 <span className="rounded-full bg-amber-400 px-1.5 py-0.2 text-[10px] font-black text-black">
                   {savedCount}
@@ -144,19 +144,24 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => {
+                if (location.pathname === '/buscar') {
+                  document.querySelector<HTMLInputElement>('[data-search-input]')?.focus();
+                  window.scrollTo({ top: 0, behavior: 'smooth' });
+                  return;
+                }
                 setIsSearchOpen((open) => !open);
                 setIsMenuOpen(false);
               }}
               aria-label={isSearchOpen ? 'Fechar busca' : 'Buscar filmes e séries'}
               aria-expanded={isSearchOpen}
-              className={`flex items-center gap-1.5 rounded-full border px-2.5 py-1.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
+              className={`flex items-center gap-1.5 rounded-full border px-3 py-2.5 text-xs font-semibold transition-colors sm:px-3.5 sm:text-sm ${
                 isSearchOpen
                   ? 'border-amber-400/60 bg-amber-400/15 text-amber-300'
                   : 'border-white/15 bg-white/10 text-gray-100 hover:border-white/30 hover:bg-white/15'
               }`}
             >
               {isSearchOpen ? <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
-              <span className="hidden sm:inline">Buscar</span>
+              <span>Buscar</span>
             </button>
           </div>
         </div>
@@ -175,7 +180,7 @@ export default function Navbar() {
                 ref={searchInputRef}
                 name="q"
                 type="search"
-                placeholder="Digite o nome do filme, série ou anime..."
+                placeholder="Buscar título..."
                 aria-label="Buscar filmes, séries e animes"
                 className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white outline-none placeholder:text-gray-400 focus:border-amber-400"
               />

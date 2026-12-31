@@ -1,25 +1,19 @@
-import { Clapperboard, ChevronLeft, ChevronRight, Flame, SlidersHorizontal, Tv } from 'lucide-react';
+import { Clapperboard, ChevronLeft, ChevronRight, Flame, Tv } from 'lucide-react';
 import { useEffect, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import MediaCard from '../components/MediaCard';
-import { fallbackReleases, getCatalogPaginated, type MediaItem } from '../lib/tmdb';
+import { fallbackReleases, GENRES, getCatalogPaginated, type MediaItem } from '../lib/tmdb';
 
 interface CatalogProps {
   title: string;
   endpoint: string;
-  accent?: 'purple' | 'blue';
   filterMode?: 'movie' | 'tv' | 'trending';
 }
 
+const MOVIE_GENRE_FILTERS = GENRES.map((genre) => ({ id: String(genre.id), label: genre.name }));
+
 const CATALOG_FILTERS = {
-  movie: [
-    { id: 'all', label: 'Todos os Filmes' },
-    { id: '28', label: 'Ação' },
-    { id: '12', label: 'Aventura' },
-    { id: '35', label: 'Comédia' },
-    { id: '27', label: 'Terror' },
-    { id: '878', label: 'Ficção Científica' },
-    { id: '10749', label: 'Romance' },
-  ],
+  movie: [{ id: 'all', label: 'Todos os Filmes' }, ...MOVIE_GENRE_FILTERS],
   tv: [
     { id: 'all', label: 'Todas as Séries' },
     { id: '10759', label: 'Ação & Aventura' },
@@ -28,16 +22,13 @@ const CATALOG_FILTERS = {
     { id: '80', label: 'Crime' },
     { id: '9648', label: 'Mistério' },
     { id: '10765', label: 'Sci-Fi & Fantasia' },
-  ],
-  trending: [
-    { id: 'all', label: 'Tudo em Alta' },
-    { id: '28', label: 'Ação' },
-    { id: '35', label: 'Comédia' },
-    { id: '18', label: 'Drama' },
-    { id: '27', label: 'Terror' },
-    { id: '53', label: 'Suspense' },
     { id: '16', label: 'Animação' },
+    { id: '10751', label: 'Família' },
+    { id: '99', label: 'Documentário' },
+    { id: '10764', label: 'Reality' },
+    { id: '10766', label: 'Novela' },
   ],
+  trending: [{ id: 'all', label: 'Tudo em Alta' }, ...MOVIE_GENRE_FILTERS],
 } as const;
 
 const CATALOG_DETAILS = {
@@ -58,20 +49,27 @@ const CATALOG_DETAILS = {
   },
 } as const;
 
-export default function Catalog({ title, endpoint, accent = 'purple', filterMode }: CatalogProps) {
+export default function Catalog({ title, endpoint, filterMode }: CatalogProps) {
   const [items, setItems] = useState<MediaItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-  const [page, setPage] = useState(1);
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = Math.max(1, Number(searchParams.get('pagina')) || 1);
+  const activeGenre = searchParams.get('genero') ?? 'all';
   const [totalPages, setTotalPages] = useState(1);
-  const [activeGenre, setActiveGenre] = useState('all');
+  const [totalResults, setTotalResults] = useState<number | undefined>(undefined);
+
+  const updateParams = (genre: string, nextPage: number) => {
+    const params = new URLSearchParams();
+    if (genre !== 'all') params.set('genero', genre);
+    if (nextPage > 1) params.set('pagina', String(nextPage));
+    setSearchParams(params);
+  };
+  const setActiveGenre = (genre: string) => updateParams(genre, 1);
+  const setPage = (nextPage: number) => updateParams(activeGenre, nextPage);
 
   const details = filterMode ? CATALOG_DETAILS[filterMode] : undefined;
   const filters = filterMode ? CATALOG_FILTERS[filterMode] : [];
-
-  useEffect(() => {
-    setPage(1);
-  }, [endpoint, activeGenre]);
 
   useEffect(() => {
     const controller = new AbortController();
@@ -86,6 +84,7 @@ export default function Catalog({ title, endpoint, accent = 'purple', filterMode
       .then((result) => {
         setItems(result.items);
         setTotalPages(result.totalPages);
+        setTotalResults(result.totalResults);
       })
       .catch((error: unknown) => {
         if ((error as Error).name !== 'AbortError') {
@@ -126,13 +125,9 @@ export default function Catalog({ title, endpoint, accent = 'purple', filterMode
     return pages;
   };
 
-  const accentColor = accent === 'blue' ? 'border-neon-blue' : 'border-neon-purple';
-  const btnActive = accent === 'blue'
-    ? 'bg-neon-blue text-black font-bold'
-    : 'bg-neon-purple text-white font-bold';
-  const btnHover = accent === 'blue'
-    ? 'hover:bg-neon-blue/20 hover:text-neon-blue'
-    : 'hover:bg-neon-purple/20 hover:text-neon-purple';
+  const accentColor = 'border-amber-400';
+  const btnActive = 'bg-amber-400 text-black font-bold';
+  const btnHover = 'hover:bg-amber-400/20 hover:text-amber-300';
 
   return (
     <section className="mx-auto min-h-screen max-w-7xl px-4 pb-28 pt-24 sm:px-6">
@@ -140,28 +135,25 @@ export default function Catalog({ title, endpoint, accent = 'purple', filterMode
         <>
           <div className="mb-6 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <div className="flex items-center gap-3">
-              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${accent === 'blue' ? 'bg-neon-blue/15 text-neon-blue' : 'bg-neon-purple/15 text-neon-purple'}`}>
+              <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-amber-400/15 text-amber-300`}>
                 <details.Icon className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
                 <h1 className={`border-l-4 pl-3 text-3xl font-black text-white ${accentColor}`}>{title}</h1>
-                <p className="mt-1 pl-3 text-sm text-gray-400">{details.description}</p>
+                <p className="mt-1 pl-3 text-sm text-gray-300">{details.description}</p>
               </div>
             </div>
-            <div className={`flex w-fit items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${accent === 'blue' ? 'border-neon-blue/30 bg-neon-blue/10 text-neon-blue' : 'border-neon-purple/30 bg-neon-purple/10 text-neon-purple'}`}>
-              <SlidersHorizontal size={14} aria-hidden="true" />
-              {details.badge}
-            </div>
+            <p className="text-xs font-medium text-gray-400">{details.badge}</p>
           </div>
 
-          <div className="mb-8 flex flex-wrap gap-2" aria-label={`Filtrar ${title}`}>
+          <div className="no-scrollbar -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" aria-label={`Filtrar ${title}`}>
             {filters.map((filter) => (
               <button
                 key={filter.id}
                 type="button"
                 onClick={() => setActiveGenre(filter.id)}
                 aria-pressed={activeGenre === filter.id}
-                className={`rounded-full px-4 py-2 text-sm font-semibold transition-all ${
+                className={`min-h-11 shrink-0 rounded-full px-4 py-2.5 text-sm font-semibold transition-all ${
                   activeGenre === filter.id
                     ? btnActive
                     : `border border-white/10 bg-white/5 text-gray-300 hover:bg-white/10 hover:text-white`
@@ -174,6 +166,15 @@ export default function Catalog({ title, endpoint, accent = 'purple', filterMode
         </>
       ) : (
         <h1 className={`mb-8 border-l-4 pl-3 text-3xl font-black ${accentColor}`}>{title}</h1>
+      )}
+
+      {!loading && items.length > 0 && (
+        <p className="mb-4 text-sm text-gray-300" aria-live="polite">
+          {totalResults !== undefined
+            ? `${totalResults.toLocaleString('pt-BR')} títulos encontrados`
+            : `${items.length} títulos nesta página`}
+          {totalPages > 1 ? ` • página ${page} de ${totalPages}` : ''}
+        </p>
       )}
 
       {hasError && (

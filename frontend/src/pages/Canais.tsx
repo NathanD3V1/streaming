@@ -222,7 +222,7 @@ export default function Canais() {
                     onClick={() => setSelectedCategory(cat)}
                     className={`shrink-0 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
                       selectedCategory === cat
-                        ? 'border-neon-purple bg-neon-purple/20 text-white'
+                        ? 'border-amber-400 bg-amber-400/20 text-white'
                         : 'border-white/15 bg-white/5 text-gray-300 hover:bg-white/10'
                     }`}
                   >

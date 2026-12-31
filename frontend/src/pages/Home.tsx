@@ -3,7 +3,6 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import HeroCarousel from '../components/HeroCarousel';
 import MediaCard from '../components/MediaCard';
-import ChristmasSection from '../components/ChristmasSection';
 import { fallbackReleases, getCatalog, prefetchCatalog, type MediaItem } from '../lib/tmdb';
 import {
   getWatchHistory,
@@ -24,30 +23,30 @@ interface GenreSection {
   id: number;
   name: string;
   items: MediaItem[];
-  accent: 'gold' | 'blue';
+  accent: 'gold';
   link: string;
 }
 
 const HOME_GENRES = [
   { id: 28, name: 'Ação', accent: 'gold' as const },
-  { id: 35, name: 'Comédia', accent: 'blue' as const },
+  { id: 35, name: 'Comédia', accent: 'gold' as const },
   { id: 12, name: 'Aventura', accent: 'gold' as const },
-  { id: 27, name: 'Terror', accent: 'blue' as const },
+  { id: 27, name: 'Terror', accent: 'gold' as const },
   { id: 53, name: 'Suspense', accent: 'gold' as const },
-  { id: 878, name: 'Ficção Científica', accent: 'blue' as const },
+  { id: 878, name: 'Ficção Científica', accent: 'gold' as const },
   { id: 18, name: 'Drama', accent: 'gold' as const },
-  { id: 16, name: 'Animação', accent: 'blue' as const },
+  { id: 16, name: 'Animação', accent: 'gold' as const },
 ];
 
 interface SectionHeadingProps {
   title: string;
-  accent: 'gold' | 'blue';
+  accent?: 'gold';
   href?: string;
   action?: string;
 }
 
-function SectionHeading({ title, accent, href, action = 'Ver todos' }: SectionHeadingProps) {
-  const accentClass = accent === 'blue' ? 'border-neon-blue' : 'border-amber-400';
+function SectionHeading({ title, href, action = 'Ver todos' }: SectionHeadingProps) {
+  const accentClass = 'border-amber-400';
 
   return (
     <div className="mb-2 flex items-center justify-between gap-3">
@@ -57,7 +56,7 @@ function SectionHeading({ title, accent, href, action = 'Ver todos' }: SectionHe
       {href && (
         <Link
           to={href}
-          className="group flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-gray-400 transition-colors hover:bg-white/5 hover:text-white sm:text-sm"
+          className="group flex shrink-0 items-center gap-1 rounded-full px-2.5 py-1 text-xs font-semibold text-gray-300 transition-colors hover:bg-white/5 hover:text-white sm:text-sm"
         >
           {action}
           <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" aria-hidden="true" />
@@ -80,14 +79,14 @@ const EXPLORE_LINKS = [
     label: 'Séries',
     description: 'Episódios para maratonar',
     Icon: Tv,
-    tone: 'from-neon-blue/20 to-neon-blue/5 border-neon-blue/20',
+    tone: 'from-amber-500/15 to-amber-500/5 border-amber-400/15',
   },
   {
     to: '/animes',
     label: 'Animes',
     description: 'Temporadas e sagas',
     Icon: Sparkles,
-    tone: 'from-neon-purple/20 to-neon-purple/5 border-neon-purple/20',
+    tone: 'from-amber-500/10 to-amber-500/5 border-amber-400/10',
   },
 ] as const;
 
@@ -165,6 +164,22 @@ export default function Home() {
     return () => controller.abort();
   }, []);
 
+  // Evita repetir o mesmo título em várias fileiras da home.
+  const seenOnHome = new Set<string>();
+  const dedupeRail = (items: MediaItem[]) =>
+    items.filter((item) => {
+      const key = `${item.media_type ?? 'movie'}-${item.id}`;
+      if (seenOnHome.has(key)) return false;
+      seenOnHome.add(key);
+      return true;
+    });
+  const trendingRail = dedupeRail(trending);
+  const releasesRail = dedupeRail(releases);
+  const genreRails = genreSections
+    .map((section) => ({ ...section, items: dedupeRail(section.items) }))
+    .filter((section) => section.items.length >= 4);
+  const topRatedRail = dedupeRail(topRated);
+
   return (
     <div className="home-page pb-24 md:pb-16">
       <HeroCarousel items={releases} activeIndex={activeHero} onSelect={setActiveHero} />
@@ -179,7 +194,7 @@ export default function Home() {
         {/* Minha Lista (Salvos para ver depois) */}
         {watchlist.length > 0 && (
           <section>
-            <SectionHeading title="Minha lista" accent="gold" href="/salvos" action="Gerenciar" />
+            <SectionHeading title="Minha lista" href="/salvos" action="Gerenciar" />
             <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
               {watchlist.slice(0, 12).map((entry) => (
                 <div key={`saved-${entry.type}-${entry.id}`} className={`group relative ${RAIL_CARD_CLASS}`}>
@@ -191,7 +206,7 @@ export default function Home() {
                       e.stopPropagation();
                       removeFromWatchlist(entry.id, entry.type);
                     }}
-                    className="absolute right-2 top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/80 text-gray-300 opacity-0 transition-opacity hover:bg-red-500/90 hover:text-white group-hover:opacity-100 focus-visible:opacity-100"
+                    className="absolute right-2 top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/80 text-gray-300 opacity-100 transition-opacity hover:bg-red-500/90 hover:text-white sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
                     title="Remover da Minha Lista"
                     aria-label={`Remover ${entry.title} da Minha Lista`}
                   >
@@ -206,7 +221,7 @@ export default function Home() {
         {/* Continuar Assistindo */}
         {watchHistory.length > 0 && (
           <section>
-            <SectionHeading title="Continuar assistindo" accent="blue" />
+            <SectionHeading title="Continuar assistindo" />
             <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
               {watchHistory.slice(0, 10).map((entry) => {
                 const progress = getProgressPercent(entry);
@@ -234,7 +249,7 @@ export default function Home() {
                         e.stopPropagation();
                         handleRemoveFromHistory(entry);
                       }}
-                      className="absolute right-2 bottom-12 flex h-7 w-7 items-center justify-center rounded-full bg-black/80 text-gray-300 opacity-0 transition-opacity hover:bg-black hover:text-white group-hover:opacity-100 focus-visible:opacity-100"
+                      className="absolute right-2 bottom-12 flex h-7 w-7 items-center justify-center rounded-full bg-black/80 text-gray-300 opacity-100 transition-opacity hover:bg-black hover:text-white sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
                       title="Remover do histórico"
                     >
                       <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
@@ -248,9 +263,9 @@ export default function Home() {
 
         {/* Em Alta Agora */}
         <section>
-          <SectionHeading title="Em alta agora" accent="gold" href="/em-alta" />
+          <SectionHeading title="Em alta agora" href="/em-alta" />
           <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
-            {trending.map((item, idx) => (
+            {trendingRail.map((item, idx) => (
               <div key={`${item.media_type ?? 'movie'}-${item.id}`} className={`relative ${RAIL_CARD_CLASS}`}>
                 <MediaCard item={item} />
                 {idx < 10 && (
@@ -265,9 +280,9 @@ export default function Home() {
 
         {/* Lançamentos */}
         <section>
-          <SectionHeading title="Lançamentos" accent="blue" href="/filmes" />
+          <SectionHeading title="Lançamentos" href="/filmes" />
           <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
-            {releases.map((item) => (
+            {releasesRail.map((item) => (
               <MediaCard key={item.id} item={item} className={RAIL_CARD_CLASS} />
             ))}
           </div>
@@ -296,11 +311,8 @@ export default function Home() {
           </div>
         </section>
 
-        {/* Especial de Natal */}
-        <ChristmasSection />
-
         {/* Trilhos por Gênero */}
-        {genreSections.map((section) => (
+        {genreRails.map((section) => (
           <section key={section.id}>
             <SectionHeading title={section.name} accent={section.accent} href={section.link} />
             <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
@@ -312,11 +324,11 @@ export default function Home() {
         ))}
 
         {/* Mais Bem Avaliados */}
-        {topRated.length > 0 && (
+        {topRatedRail.length > 0 && (
           <section>
-            <SectionHeading title="Mais bem avaliados" accent="gold" href="/top-rated" />
+            <SectionHeading title="Mais bem avaliados" href="/top-rated" />
             <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
-              {topRated.map((item) => (
+              {topRatedRail.map((item) => (
                 <MediaCard key={item.id} item={item} className={RAIL_CARD_CLASS} />
               ))}
             </div>

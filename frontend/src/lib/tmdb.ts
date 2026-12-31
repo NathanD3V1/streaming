@@ -16,7 +16,9 @@ export interface MediaItem {
   runtime?: number;
   number_of_seasons?: number;
   seasons?: Season[];
-  credits?: { cast?: CastMember[] };
+  genres?: Array<{ id: number; name: string }>;
+  episode_run_time?: number[];
+  credits?: { cast?: CastMember[]; crew?: Array<{ id: number; name: string; job?: string }> };
   release_dates?: { results?: Array<{ iso_3166_1?: string; release_dates?: Array<{ certification?: string }> }> };
   content_ratings?: { results?: Array<{ iso_3166_1?: string; rating?: string }> };
 }
@@ -49,6 +51,7 @@ interface TmdbResponse {
 interface TmdbPaginatedResponse {
   results?: MediaItem[];
   total_pages?: number;
+  total_results?: number;
   page?: number;
 }
 
@@ -109,6 +112,7 @@ export async function getCatalogPaginated(path: string, page = 1, signal?: Abort
   return {
     items: (data.results ?? []).filter((item) => item.poster_path || item.backdrop_path),
     totalPages: Math.min(data.total_pages ?? 1, 500),
+    totalResults: data.total_results,
     currentPage: data.page ?? page,
   };
 }
@@ -128,6 +132,7 @@ export const GENRES: { id: number; name: string; slug: string }[] = [
   { id: 14, name: 'Fantasia', slug: 'fantasia' },
 ];
 
+/* Fallback local só com título/pôster/data: sem nota nem sinopse inventadas. */
 export const fallbackReleases: MediaItem[] = [
   {
     id: 969681,
@@ -135,8 +140,6 @@ export const fallbackReleases: MediaItem[] = [
     poster_path: '/x0nvYzQpyJc5pdT9lMnkMuYAg0O.jpg',
     backdrop_path: '/qeQJx07rK2xm8SD2sJxFKhE7gs0.jpg',
     release_date: '2026-07-29',
-    vote_average: 7.8,
-    overview: 'Peter Parker tenta conciliar a vida de herói com uma nova ameaça à cidade e às pessoas que ama.',
   },
   {
     id: 1204680,
@@ -144,8 +147,6 @@ export const fallbackReleases: MediaItem[] = [
     poster_path: '/fqnp3doSeUFLGUFIolHVPA41O4E.jpg',
     backdrop_path: '/l9mFW9HQnAZ4r1ChZJHoOT3jaal.jpg',
     release_date: '2026-08-20',
-    vote_average: 7.6,
-    overview: 'Depois de uma vida inteira de produtos defeituosos, Coyote decide levar a Acme aos tribunais.',
   },
   {
     id: 1368337,
@@ -153,8 +154,6 @@ export const fallbackReleases: MediaItem[] = [
     poster_path: '/muMwJAiMtReEHLKpKMWt2rMkYF7.jpg',
     backdrop_path: '/iuylzRSllrGn7YB322kwKoOVMcq.jpg',
     release_date: '2026-07-15',
-    vote_average: 8.0,
-    overview: 'Odisseu enfrenta monstros e deuses em sua longa jornada de volta a Ítaca.',
   },
   {
     id: 1288445,
@@ -162,7 +161,6 @@ export const fallbackReleases: MediaItem[] = [
     poster_path: '/gVZgjKIsXZOT3cNZm5PJZBtQRaG.jpg',
     backdrop_path: '/e2QAGrEmbpmZpMymDRkDisJkvg9.jpg',
     release_date: '2026-08-19',
-    vote_average: 6.4,
   },
   {
     id: 1375646,
@@ -170,7 +168,6 @@ export const fallbackReleases: MediaItem[] = [
     poster_path: '/5tQ8kDNk00HPuVb43pZH1BmcNWQ.jpg',
     backdrop_path: '/hpBGCnzOvdtQoMyE48gvwp2y5yx.jpg',
     release_date: '2026-05-21',
-    vote_average: 8.1,
   },
   {
     id: 1108427,
@@ -178,6 +175,5 @@ export const fallbackReleases: MediaItem[] = [
     poster_path: '/sUkilgOKAGjw9c7OsRPLa392MOw.jpg',
     backdrop_path: '/c6BPbkO5Npt1OdwttAxCFo06wtH.jpg',
     release_date: '2026-07-08',
-    vote_average: 7.0,
   },
 ];
