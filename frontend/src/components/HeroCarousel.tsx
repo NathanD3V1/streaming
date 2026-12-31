@@ -15,6 +15,7 @@ export default function HeroCarousel({ items, activeIndex, onSelect }: HeroCarou
   const item = slides[activeIndex] ?? slides[0];
   const itemType = item ? getMediaType(item) : 'movie';
   const [saved, setSaved] = useState(false);
+  const [paused, setPaused] = useState(false);
 
   useEffect(() => {
     if (!item) return;
@@ -35,14 +36,14 @@ export default function HeroCarousel({ items, activeIndex, onSelect }: HeroCarou
     });
   }, [items]);
 
-  // Avança destaque automaticamente a cada 8s
+  // Avança destaque automaticamente a cada 12s (pausa com mouse/toque/foco)
   useEffect(() => {
-    if (slides.length <= 1) return;
+    if (slides.length <= 1 || paused) return;
     const timer = window.setInterval(() => {
       onSelect((activeIndex + 1) % slides.length);
-    }, 8000);
+    }, 12000);
     return () => window.clearInterval(timer);
-  }, [activeIndex, slides.length, onSelect]);
+  }, [activeIndex, slides.length, onSelect, paused]);
 
   if (!item) return <div className="h-[58vh] min-h-[410px] animate-pulse bg-card-bg sm:h-[72vh]" />;
 
@@ -55,8 +56,13 @@ export default function HeroCarousel({ items, activeIndex, onSelect }: HeroCarou
 
   return (
     <section
-      className="hero-carousel relative flex min-h-[430px] w-full flex-col justify-end pb-14 pt-24 sm:min-h-[520px] sm:pb-16 sm:pt-28 lg:min-h-[580px]"
+      className="hero-carousel relative flex min-h-[430px] w-full flex-col justify-end pb-16 pt-24 sm:min-h-[520px] sm:pb-16 sm:pt-28 lg:min-h-[580px]"
       aria-label={`Destaque: ${title}`}
+      onMouseEnter={() => setPaused(true)}
+      onMouseLeave={() => setPaused(false)}
+      onTouchStart={() => setPaused(true)}
+      onFocus={() => setPaused(true)}
+      onBlur={() => setPaused(false)}
     >
       <div className="absolute inset-0 z-0 overflow-hidden">
         {backdrop && (
@@ -78,7 +84,7 @@ export default function HeroCarousel({ items, activeIndex, onSelect }: HeroCarou
               DESTAQUE • {mediaLabel.toUpperCase()}
             </span>
             {year && <span className="text-gray-200">{year}</span>}
-            {item.vote_average ? (
+            {item.vote_average && item.vote_average > 0 ? (
               <span className="flex items-center gap-1 rounded-md bg-white/10 px-2 py-0.5 text-amber-300">
                 ★ {item.vote_average.toFixed(1)}
               </span>
@@ -90,7 +96,7 @@ export default function HeroCarousel({ items, activeIndex, onSelect }: HeroCarou
           </h1>
 
           {item.overview && (
-            <p className="line-clamp-2 max-w-xl text-xs leading-relaxed text-gray-200 sm:line-clamp-3 sm:text-base">
+            <p className="line-clamp-2 max-w-xl text-sm leading-relaxed text-gray-100 sm:line-clamp-3 sm:text-base">
               {item.overview}
             </p>
           )}
@@ -135,13 +141,13 @@ export default function HeroCarousel({ items, activeIndex, onSelect }: HeroCarou
             type="button"
             aria-label={`Exibir ${getTitle(slide)}`}
             aria-pressed={index === activeIndex}
-            className="flex items-center justify-center rounded-full p-1.5"
+            className="flex min-h-11 min-w-8 items-center justify-center rounded-full p-2.5"
             key={slide.id}
             onClick={() => onSelect(index)}
           >
             <span
-              className={`block h-1.5 rounded-full transition-all duration-200 ${
-                index === activeIndex ? 'w-7 bg-amber-400' : 'w-2 bg-white/40 hover:bg-white/75'
+              className={`block h-2 rounded-full transition-all duration-200 ${
+                index === activeIndex ? 'w-8 bg-amber-400' : 'w-2.5 bg-white/50 hover:bg-white/80'
               }`}
             />
           </button>

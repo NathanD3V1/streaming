@@ -1,7 +1,8 @@
-import { ArrowLeft, Bookmark, CalendarDays, Check, ChevronLeft, ChevronRight, Play, Star } from 'lucide-react';
+import { ArrowLeft, Bookmark, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Play, Share2, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getBrazilianCertification, getMediaType, getTitle, getYear, imageUrl, type Episode, type MediaItem, type Season } from '../lib/tmdb';
+import { getBrazilianCertification, getCatalog, getMediaType, getTitle, getYear, imageUrl, type Episode, type MediaItem, type Season } from '../lib/tmdb';
+import MediaCard from '../components/MediaCard';
 import { apiUrl } from '../lib/api';
 import { isInWatchlist, toggleWatchlist, WATCHLIST_EVENT } from '../lib/watchlist';
 
@@ -14,6 +15,8 @@ export default function Details() {
   const [episodes, setEpisodes] = useState<Episode[]>([]);
   const [selectedEpisode, setSelectedEpisode] = useState<Episode | null>(null);
   const [saved, setSaved] = useState(false);
+  const [similar, setSimilar] = useState<MediaItem[]>([]);
+  const [shareFeedback, setShareFeedback] = useState('');
   const castRailRef = useRef<HTMLDivElement>(null);
   const validType = type === 'tv' ? 'tv' : 'movie';
 
@@ -40,6 +43,19 @@ export default function Details() {
   }, [item, validType]);
 
   useEffect(() => {
+    const genreId = item?.genres?.[0]?.id;
+    if (!item || !genreId) {
+      setSimilar([]);
+      return;
+    }
+    const controller = new AbortController();
+    getCatalog(`genre/${genreId}`, controller.signal)
+      .then((items) => setSimilar(items.filter((entry) => entry.id !== item.id).slice(0, 12)))
+      .catch(() => setSimilar([]));
+    return () => controller.abort();
+  }, [item]);
+
+  useEffect(() => {
     if (!item || validType !== 'tv' || !season) return;
     const controller = new AbortController();
     setEpisodes([]);
@@ -55,16 +71,16 @@ export default function Details() {
     return () => controller.abort();
   }, [item, season, validType]);
 
-  if (loading) return <main className="min-h-screen animate-pulse bg-card-bg pt-16" />;
+  if (loading) return <div className="min-h-screen animate-pulse bg-card-bg pt-16" aria-busy="true" />;
   if (!item) {
     return (
-      <main className="mx-auto min-h-screen max-w-7xl px-4 pb-24 pt-24 sm:px-6">
+      <div className="mx-auto min-h-screen max-w-7xl px-4 pb-24 pt-24 sm:px-6">
         <h1 className="text-3xl font-black text-white">Título indisponível</h1>
         <p className="mt-3 text-gray-400">Não foi possível carregar as informações deste título.</p>
         <Link to="/" className="mt-6 inline-flex items-center gap-2 text-amber-400 hover:text-white">
           <ArrowLeft size={18} /> Voltar ao início
         </Link>
-      </main>
+      </div>
     );
   }
 
@@ -73,7 +89,10 @@ export default function Details() {
   const backdrop = imageUrl(item.backdrop_path, 'original');
   const poster = imageUrl(item.poster_path);
   const year = getYear(item);
-  const rating = item.vote_average;
+  const rating = item.vote_average && item.vote_average > 0 ? item.vote_average : undefined;
+  const genres = item.genres ?? [];
+  const runtime = item.runtime ?? item.episode_run_time?.[0];
+  const director = item.credits?.crew?.find((member) => member.job === 'Director')?.name;
   const certification = getBrazilianCertification(item, validType);
   const cast = (item.credits?.cast ?? []).slice(0, 12);
   const episodeRequired = isSeries && !selectedEpisode;
@@ -91,7 +110,7 @@ export default function Details() {
     castRailRef.current?.scrollBy({ left: direction * 520, behavior: 'smooth' });
 
   return (
-    <main className="relative min-h-screen overflow-hidden pb-28 pt-16 md:pb-16">
+    <div className="relative overflow-hidden pb-28 pt-16 md:pb-16">
       {backdrop && (
         <img
           src={backdrop}
@@ -142,7 +161,25 @@ export default function Details() {
                   <CalendarDays size={15} /> {year}
                 </span>
               )}
+              {runtime ? (
+                <span className="flex items-center gap-1.5 text-gray-300">
+                  <Clock size={15} /> {runtime} min
+                </span>
+              ) : null}
+              {isSeries && item.number_of_seasons ? (
+                <span className="text-gray-300">
+                  {item.number_of_seasons} {item.number_of_seasons === 1 ? 'temporada' : 'temporadas'}
+                </span>
+              ) : null}
             </div>
+
+            {(genres.length > 0 || director) && (
+              <p className="mt-3 text-sm text-gray-300">
+                {genres.length > 0 && <span>{genres.map((genre) => genre.name).join(' • ')}</span>}
+                {genres.length > 0 && director && <span> — </span>}
+                {director && <span>Direção de {director}</span>}
+              </p>
+            )}
 
             <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-200 sm:text-base">
               {item.overview || 'A sinopse deste título ainda não está disponível.'}
@@ -154,7 +191,7 @@ export default function Details() {
                 type="button"
                 disabled={episodeRequired}
                 onClick={() => navigate(playerPath())}
-                className="inline-flex items-center gap-2 rounded-xl bg-amber-400 px-6 py-3 text-sm font-black text-black shadow-lg shadow-amber-500/20 transition-transform hover:scale-[1.02] hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl bg-amber-400 px-6 py-3 sm:flex-none text-sm font-black text-black shadow-lg shadow-amber-500/20 transition-transform hover:scale-[1.02] hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <Play size={18} fill="currentColor" />
                 {isSeries && selectedEpisode
@@ -164,9 +201,30 @@ export default function Details() {
 
               <button
                 type="button"
+                onClick={async () => {
+                  const url = window.location.href;
+                  try {
+                    if (navigator.share) {
+                      await navigator.share({ title, url });
+                    } else {
+                      await navigator.clipboard.writeText(url);
+                      setShareFeedback('Link copiado!');
+                    }
+                  } catch {
+                    setShareFeedback('');
+                  }
+                }}
+                className="inline-flex flex-1 items-center justify-center gap-2 rounded-xl border border-white/20 bg-white/10 px-5 py-3 text-sm font-bold text-white transition-colors hover:bg-white/20 sm:flex-none"
+              >
+                <Share2 size={18} />
+                {shareFeedback || 'Compartilhar'}
+              </button>
+
+              <button
+                type="button"
                 onClick={() => setSaved(toggleWatchlist(item, validType))}
                 aria-pressed={saved}
-                className={`inline-flex items-center gap-2 rounded-xl border px-5 py-3 text-sm font-bold transition-colors ${
+                className={`inline-flex flex-1 items-center justify-center gap-2 rounded-xl border px-5 py-3 text-sm font-bold transition-colors sm:flex-none ${
                   saved
                     ? 'border-amber-400/50 bg-amber-400/20 text-amber-300'
                     : 'border-white/20 bg-white/10 text-white hover:bg-white/20'
@@ -223,12 +281,29 @@ export default function Details() {
           </section>
         )}
 
+        {similar.length > 0 && (
+          <section className="mt-8 sm:mt-10">
+            <h2 className="border-l-4 border-amber-400 pl-3 text-xl font-black sm:text-2xl">
+              Você também pode gostar
+            </h2>
+            <div className="no-scrollbar mt-4 flex gap-3 overflow-x-auto py-2 sm:gap-4">
+              {similar.map((entry) => (
+                <MediaCard
+                  key={`similar-${entry.id}`}
+                  item={entry}
+                  className="w-[38vw] min-w-[122px] max-w-[186px] shrink-0 sm:w-[160px] md:w-[178px] lg:w-[190px]"
+                />
+              ))}
+            </div>
+          </section>
+        )}
+
         {cast.length > 0 && (
           <section className="mt-8 sm:mt-10">
             <div className="flex items-center justify-between gap-4">
               <div>
                 <h2 className="text-xl font-black sm:text-2xl">Elenco principal</h2>
-                <p className="mt-1 text-xs text-gray-400 sm:text-sm">Deslize ou use as setas para ver mais.</p>
+                <p className="mt-1 text-xs text-gray-300 sm:text-sm">Deslize ou use as setas para ver mais.</p>
               </div>
               <div className="flex gap-2">
                 <button
@@ -281,6 +356,6 @@ export default function Details() {
           </section>
         )}
       </section>
-    </main>
+    </div>
   );
 }

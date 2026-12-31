@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom';
+import { useEffect } from 'react';
+import { BrowserRouter, Routes, Route, useLocation, useParams } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import MobileBottomNav from './components/MobileBottomNav';
 import Home from './pages/Home';
@@ -23,18 +24,27 @@ function GenreCatalog() {
   );
 }
 
+function ScrollToTop() {
+  const { pathname } = useLocation();
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+  }, [pathname]);
+  return null;
+}
+
 function AppShell() {
   useTvSpatialNav();
   return (
     <div className="min-h-screen bg-dark-bg text-white">
+      <ScrollToTop />
       <Navbar />
       <main>
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/filmes" element={<Catalog title="Filmes" endpoint="now-playing" filterMode="movie" />} />
-          <Route path="/series" element={<Catalog title="Séries" endpoint="popular-tv" accent="blue" filterMode="tv" />} />
+          <Route path="/series" element={<Catalog title="Séries" endpoint="popular-tv" filterMode="tv" />} />
           <Route path="/animes" element={<Animes />} />
-          <Route path="/em-alta" element={<Catalog title="Em Alta" endpoint="trending/week" accent="blue" filterMode="trending" />} />
+          <Route path="/em-alta" element={<Catalog title="Em Alta" endpoint="trending/week" filterMode="trending" />} />
           <Route path="/top-rated" element={<Catalog title="Mais Bem Avaliados" endpoint="top-rated" />} />
           <Route path="/genero/:genreId" element={<GenreCatalog />} />
           <Route path="/buscar" element={<Search />} />

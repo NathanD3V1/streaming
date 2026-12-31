@@ -1,4 +1,4 @@
-import { Clapperboard, Flame, Home, Search, Sparkles, Tv } from 'lucide-react';
+import { Clapperboard, Home, Search, Sparkles, Tv } from 'lucide-react';
 import { NavLink, useLocation } from 'react-router-dom';
 import { prefetchCatalog } from '../lib/tmdb';
 
@@ -32,8 +32,8 @@ export default function MobileBottomNav() {
             end={to === '/'}
             onTouchStart={() => prefetchCatalog(prefetch)}
             className={({ isActive }) =>
-              `flex flex-col items-center justify-center gap-1 py-2.5 text-[11px] font-semibold transition-colors ${
-                isActive ? 'text-amber-400' : 'text-gray-400 hover:text-white'
+              `flex min-h-14 flex-col items-center justify-center gap-1 px-1 py-2 text-[11px] font-semibold transition-colors ${
+                isActive ? 'bg-amber-400/10 text-amber-400' : 'text-gray-300 hover:text-white'
               }`
             }
           >
@@ -50,4 +50,3 @@ export default function MobileBottomNav() {
   );
 }
 
-export { Flame };
