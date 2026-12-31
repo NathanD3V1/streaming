@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { getBrazilianCertification, getCatalog, getMediaType, getTitle, getYear, imageUrl, type Episode, type MediaItem, type Season } from '../lib/tmdb';
 import MediaCard from '../components/MediaCard';
+import MediaRail from '../components/MediaRail';
 import { apiUrl } from '../lib/api';
 import { isInWatchlist, toggleWatchlist, WATCHLIST_EVENT } from '../lib/watchlist';
 
@@ -71,10 +72,40 @@ export default function Details() {
     return () => controller.abort();
   }, [item, season, validType]);
 
-  if (loading) return <div className="min-h-screen animate-pulse bg-card-bg pt-16" aria-busy="true" />;
+  if (loading) {
+    return (
+      <div className="min-h-screen pb-16 pt-24" aria-busy="true" role="status" aria-label="Carregando detalhes">
+        <div className="app-container">
+          <div className="mb-8 h-8 w-28 animate-pulse rounded-full bg-white/10" />
+          <div className="grid gap-6 md:grid-cols-[240px_1fr] md:gap-10">
+            <div className="mx-auto aspect-[2/3] w-36 animate-pulse rounded-2xl bg-white/10 sm:w-44 md:mx-0 md:w-full" />
+            <div className="space-y-4">
+              <div className="h-4 w-20 animate-pulse rounded bg-amber-400/30" />
+              <div className="h-12 w-3/4 max-w-xl animate-pulse rounded bg-white/10" />
+              <div className="flex gap-2">
+                <div className="h-7 w-24 animate-pulse rounded-full bg-white/10" />
+                <div className="h-7 w-16 animate-pulse rounded-full bg-white/10" />
+                <div className="h-7 w-20 animate-pulse rounded-full bg-white/10" />
+              </div>
+              <div className="space-y-2 pt-2">
+                <div className="h-4 w-full max-w-2xl animate-pulse rounded bg-white/10" />
+                <div className="h-4 w-5/6 max-w-2xl animate-pulse rounded bg-white/10" />
+                <div className="h-4 w-2/3 max-w-2xl animate-pulse rounded bg-white/10" />
+              </div>
+              <div className="flex gap-3 pt-4">
+                <div className="h-12 w-44 animate-pulse rounded-xl bg-amber-400/30" />
+                <div className="h-12 w-36 animate-pulse rounded-xl bg-white/10" />
+              </div>
+            </div>
+          </div>
+          <p className="mt-10 text-sm text-gray-400">Carregando detalhes…</p>
+        </div>
+      </div>
+    );
+  }
   if (!item) {
     return (
-      <div className="mx-auto min-h-screen max-w-7xl px-4 pb-24 pt-24 sm:px-6">
+      <div className="app-container min-h-screen pb-16 pt-24">
         <h1 className="text-3xl font-black text-white">Título indisponível</h1>
         <p className="mt-3 text-gray-400">Não foi possível carregar as informações deste título.</p>
         <Link to="/" className="mt-6 inline-flex items-center gap-2 text-amber-400 hover:text-white">
@@ -110,17 +141,18 @@ export default function Details() {
     castRailRef.current?.scrollBy({ left: direction * 520, behavior: 'smooth' });
 
   return (
-    <div className="relative overflow-hidden pb-28 pt-16 md:pb-16">
+    <div className="relative overflow-hidden pb-12 pt-16 md:pb-14">
       {backdrop && (
         <img
           src={backdrop}
           alt=""
-          className="absolute inset-x-0 top-0 h-[58vh] w-full object-cover opacity-40 sm:h-[68vh]"
+          className="absolute inset-x-0 top-0 h-[58vh] w-full object-cover object-[center_20%] opacity-45 sm:h-[68vh]"
         />
       )}
-      <div className="absolute inset-x-0 top-0 h-[58vh] bg-gradient-to-t from-dark-bg via-dark-bg/75 to-black/30 sm:h-[68vh]" />
+      <div className="absolute inset-x-0 top-0 h-[58vh] bg-gradient-to-t from-dark-bg via-dark-bg/70 to-black/25 sm:h-[68vh]" />
+      <div className="absolute inset-x-0 top-0 hidden h-[68vh] bg-gradient-to-r from-dark-bg/85 via-dark-bg/35 to-transparent lg:block" />
 
-      <section className="relative z-10 mx-auto max-w-7xl px-4 pt-6 sm:px-6 sm:pt-10">
+      <section className="app-container relative z-10 pt-6 sm:pt-10">
         <Link
           to={isSeries ? '/series' : '/filmes'}
           className="mb-5 inline-flex items-center gap-2 rounded-full border border-white/15 bg-black/50 px-3.5 py-1.5 text-xs font-semibold text-gray-200 transition-colors hover:bg-white/10 hover:text-white sm:mb-7 sm:text-sm"
@@ -128,7 +160,7 @@ export default function Details() {
           <ArrowLeft size={16} /> Voltar
         </Link>
 
-        <div className="grid gap-6 md:grid-cols-[210px_1fr] md:items-end md:gap-8">
+        <div className="grid gap-6 md:grid-cols-[230px_minmax(0,1fr)] md:items-start md:gap-10 lg:grid-cols-[260px_minmax(0,1fr)]">
           <div className="mx-auto w-36 overflow-hidden rounded-2xl border border-white/10 bg-card-bg shadow-2xl sm:w-44 md:mx-0 md:w-full">
             {poster ? (
               <img src={poster} alt={`Capa de ${title}`} className="aspect-[2/3] h-full w-full object-cover" />
@@ -137,7 +169,7 @@ export default function Details() {
             )}
           </div>
 
-          <div className="max-w-3xl">
+          <div className="min-w-0 max-w-4xl md:pt-1">
             <p className="mb-2 text-xs font-bold uppercase tracking-[0.2em] text-amber-400">
               {isSeries ? 'Série' : 'Filme'}
             </p>
@@ -181,7 +213,7 @@ export default function Details() {
               </p>
             )}
 
-            <p className="mt-4 max-w-2xl text-sm leading-relaxed text-gray-200 sm:text-base">
+            <p className="mt-4 max-w-3xl text-sm leading-relaxed text-gray-200 sm:text-base">
               {item.overview || 'A sinopse deste título ainda não está disponível.'}
             </p>
 
@@ -286,7 +318,8 @@ export default function Details() {
             <h2 className="border-l-4 border-amber-400 pl-3 text-xl font-black sm:text-2xl">
               Você também pode gostar
             </h2>
-            <div className="no-scrollbar mt-4 flex gap-3 overflow-x-auto py-2 sm:gap-4">
+            <div className="mt-2">
+            <MediaRail label="Você também pode gostar">
               {similar.map((entry) => (
                 <MediaCard
                   key={`similar-${entry.id}`}
@@ -294,6 +327,7 @@ export default function Details() {
                   className="w-[38vw] min-w-[122px] max-w-[186px] shrink-0 sm:w-[160px] md:w-[178px] lg:w-[190px]"
                 />
               ))}
+            </MediaRail>
             </div>
           </section>
         )}
@@ -303,7 +337,7 @@ export default function Details() {
             <div className="flex items-center justify-between gap-4">
               <div>
                 <h2 className="text-xl font-black sm:text-2xl">Elenco principal</h2>
-                <p className="mt-1 text-xs text-gray-300 sm:text-sm">Deslize ou use as setas para ver mais.</p>
+                <p className="mt-1 text-xs text-gray-300 sm:text-sm">Use as setas ou role para ver todo o elenco.</p>
               </div>
               <div className="flex gap-2">
                 <button
@@ -334,7 +368,7 @@ export default function Details() {
                 return (
                   <article
                     key={member.id}
-                    className="w-32 shrink-0 snap-start overflow-hidden rounded-xl border border-white/10 bg-card-bg sm:w-40"
+                    className="w-36 shrink-0 snap-start overflow-hidden rounded-xl border border-white/10 bg-card-bg sm:w-44"
                   >
                     <div className="aspect-[3/4] bg-white/5">
                       {photo ? (
@@ -344,9 +378,9 @@ export default function Details() {
                       )}
                     </div>
                     <div className="p-2.5 sm:p-3">
-                      <p className="truncate text-xs font-bold sm:text-sm">{member.name}</p>
+                      <p className="line-clamp-2 min-h-8 text-xs font-bold leading-snug sm:min-h-10 sm:text-sm" title={member.name}>{member.name}</p>
                       {member.character && (
-                        <p className="mt-0.5 truncate text-[11px] text-gray-400 sm:text-xs">{member.character}</p>
+                        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-gray-400 sm:text-xs" title={member.character}>{member.character}</p>
                       )}
                     </div>
                   </article>

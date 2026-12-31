@@ -132,8 +132,8 @@ export default function Canais() {
   }, [guideProgrammes, selectedGuideChannel, query]);
 
   return (
-    <div className="min-h-screen bg-dark-bg px-4 pb-24 pt-24 text-white sm:px-6 md:px-10">
-      <div className="mx-auto max-w-7xl">
+    <div className="min-h-screen bg-dark-bg pb-14 pt-24 text-white">
+      <div className="app-container">
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
           <div>
             <p className="text-xs font-bold uppercase tracking-widest text-amber-400">WarezCDN</p>
@@ -235,7 +235,7 @@ export default function Canais() {
             {filteredChannels.length === 0 ? (
               <p className="py-12 text-center text-sm text-gray-400">Nenhum canal encontrado.</p>
             ) : (
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
                 {filteredChannels.map((channel) => {
                   const embedUrl = channel.embed_url || buildWarezCdnChannelUrl(channel.id);
                   const playerTo = `/player/canal/${encodeURIComponent(channel.id)}?title=${encodeURIComponent(channel.name)}&url=${encodeURIComponent(embedUrl)}`;

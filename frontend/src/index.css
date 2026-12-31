@@ -200,3 +200,36 @@ html.is-tv .player-topbar {
 
 /* Títulos de seção não ficam escondidos atrás do header fixo. */
 section[id], h1[id], h2[id] { scroll-margin-top: 5rem; }
+
+/* Container principal: aproveita telas largas sem esticar no mobile/tablet. */
+.app-container {
+  width: 100%;
+  max-width: 80rem;
+  margin-inline: auto;
+  padding-inline: 1rem;
+}
+@media (min-width: 640px) {
+  .app-container { padding-inline: 1.5rem; }
+}
+@media (min-width: 1536px) {
+  .app-container { max-width: 96rem; }
+}
+@media (min-width: 1800px) {
+  .app-container { max-width: 104rem; }
+}
+
+/* Busca: anel de foco suave (a borda âmbar já indica o foco). */
+input[type="search"]:focus-visible {
+  outline: 2px solid rgba(245, 184, 46, 0.55);
+  outline-offset: 1px;
+}
+
+/* Texto do hero entra junto com o backdrop (crossfade sincronizado). */
+@keyframes hero-copy-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.hero-copy { animation: hero-copy-in 450ms ease-out both; }
+@media (prefers-reduced-motion: reduce) {
+  .hero-copy { animation: none; }
+}

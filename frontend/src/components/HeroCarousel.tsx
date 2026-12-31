@@ -49,7 +49,6 @@ export default function HeroCarousel({ items, activeIndex, onSelect }: HeroCarou
 
   const title = getTitle(item);
   const year = getYear(item);
-  const backdrop = imageUrl(item.backdrop_path, 'original');
   const detailsPath = `/detalhes/${itemType}/${item.id}`;
   const playPath = itemType === 'movie' ? `/player/movie/${item.id}` : detailsPath;
   const mediaLabel = itemType === 'tv' ? 'Série' : 'Filme';
@@ -65,20 +64,30 @@ export default function HeroCarousel({ items, activeIndex, onSelect }: HeroCarou
       onBlur={() => setPaused(false)}
     >
       <div className="absolute inset-0 z-0 overflow-hidden">
-        {backdrop && (
-          <img
-            src={backdrop}
-            alt=""
-            decoding="async"
-            className="h-full w-full object-cover object-center transition-opacity duration-500"
-          />
-        )}
+        {/* Backdrops empilhados: crossfade sincronizado com o texto,
+            sem a imagem atrasar em relação ao título na troca. */}
+        {slides.map((slide, index) => {
+          const src = imageUrl(slide.backdrop_path, 'original');
+          if (!src) return null;
+          return (
+            <img
+              key={slide.id}
+              src={src}
+              alt=""
+              decoding="async"
+              aria-hidden="true"
+              className={`absolute inset-0 h-full w-full object-cover object-center transition-opacity duration-700 ${
+                index === activeIndex ? 'opacity-100' : 'opacity-0'
+              }`}
+            />
+          );
+        })}
         <div className="absolute inset-0 bg-gradient-to-r from-[#09090B] via-[#09090B]/75 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-t from-[#09090B] via-[#09090B]/35 to-black/30" />
       </div>
 
-      <div className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6">
-        <div className="max-w-2xl space-y-3 sm:space-y-4">
+      <div className="app-container relative z-10 w-full">
+        <div key={item.id} className="hero-copy max-w-2xl space-y-3 sm:space-y-4">
           <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold tracking-wider sm:text-xs">
             <span className="rounded-md border border-amber-400/40 bg-amber-400/15 px-2.5 py-1 text-amber-300">
               DESTAQUE • {mediaLabel.toUpperCase()}

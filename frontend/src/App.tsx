@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { BrowserRouter, Routes, Route, useLocation, useParams } from 'react-router-dom';
 import Navbar from './components/Navbar';
+import Footer from './components/Footer';
 import MobileBottomNav from './components/MobileBottomNav';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
@@ -54,6 +55,7 @@ function AppShell() {
           <Route path="/player/:type/:id" element={<Player />} />
         </Routes>
       </main>
+      <Footer />
       <MobileBottomNav />
     </div>
   );
