@@ -13,6 +13,14 @@ import {
   type WatchHistoryEntry,
 } from '../lib/watchHistory';
 import {
+  clearRecentlyViewed,
+  getRecentlyViewed,
+  recentlyViewedToMediaItem,
+  removeRecentlyViewed,
+  RECENTLY_VIEWED_EVENT,
+  type RecentlyViewedEntry,
+} from '../lib/recentlyViewed';
+import {
   getWatchlist,
   removeFromWatchlist,
   WATCHLIST_EVENT,
@@ -103,19 +111,24 @@ export default function Home() {
   const [hasError, setHasError] = useState(false);
   const [watchHistory, setWatchHistory] = useState<WatchHistoryEntry[]>(() => getWatchHistory());
   const [watchlist, setWatchlist] = useState<WatchlistEntry[]>(() => getWatchlist());
+  const [recentlyViewed, setRecentlyViewed] = useState<RecentlyViewedEntry[]>(() => getRecentlyViewed());
 
   useEffect(() => {
     const syncHistory = () => setWatchHistory(getWatchHistory());
     const syncList = () => setWatchlist(getWatchlist());
+    const syncRecent = () => setRecentlyViewed(getRecentlyViewed());
     const onFocus = () => {
       syncHistory();
       syncList();
+      syncRecent();
     };
     window.addEventListener('focus', onFocus);
     window.addEventListener(WATCHLIST_EVENT, syncList);
+    window.addEventListener(RECENTLY_VIEWED_EVENT, syncRecent);
     return () => {
       window.removeEventListener('focus', onFocus);
       window.removeEventListener(WATCHLIST_EVENT, syncList);
+      window.removeEventListener(RECENTLY_VIEWED_EVENT, syncRecent);
     };
   }, []);
 
@@ -235,6 +248,45 @@ export default function Home() {
                     className="absolute right-2 top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/80 text-gray-300 opacity-100 transition-opacity hover:bg-red-500/90 hover:text-white sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
                     title="Remover da Minha Lista"
                     aria-label={`Remover ${entry.title} da Minha Lista`}
+                  >
+                    <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                  </button>
+                </div>
+              ))}
+            </MediaRail>
+          </section>
+        )}
+
+        {/* Continue explorando: títulos abertos recentemente nos detalhes.
+            É histórico de navegação local, não progresso de reprodução. */}
+        {recentlyViewed.length > 0 && (
+          <section>
+            <div className="mb-2 flex items-center justify-between gap-3">
+              <h2 className="border-l-4 border-amber-400 pl-3 text-base font-extrabold tracking-tight text-white sm:text-xl">
+                Continue explorando
+              </h2>
+              <button
+                type="button"
+                onClick={() => clearRecentlyViewed()}
+                className="shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold text-gray-300 transition-colors hover:bg-white/5 hover:text-white sm:text-sm"
+              >
+                Limpar
+              </button>
+            </div>
+            <MediaRail label="Continue explorando">
+              {recentlyViewed.slice(0, 12).map((entry) => (
+                <div key={`recent-${entry.type}-${entry.id}`} className={`group relative ${RAIL_CARD_CLASS}`}>
+                  <MediaCard item={recentlyViewedToMediaItem(entry)} />
+                  <button
+                    type="button"
+                    onClick={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      removeRecentlyViewed(entry.id, entry.type);
+                    }}
+                    className="absolute right-2 top-2 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-black/80 text-gray-300 opacity-100 transition-opacity hover:bg-black hover:text-white sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+                    title="Remover dos vistos recentemente"
+                    aria-label={`Remover ${entry.title} dos vistos recentemente`}
                   >
                     <svg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
                   </button>

@@ -117,6 +117,30 @@ export async function getCatalogPaginated(path: string, page = 1, signal?: Abort
   };
 }
 
+const detailsCache = new Map<string, { item: MediaItem; expiresAt: number }>();
+
+/** Detalhes com cache curto; usado pela página de detalhes e pelo prefetch dos cards. */
+export async function getDetails(type: MediaType, id: number | string, signal?: AbortSignal) {
+  const key = `${type}/${id}`;
+  const cached = detailsCache.get(key);
+  if (cached && cached.expiresAt > Date.now()) return cached.item;
+
+  const response = await fetch(apiUrl(`/api/tmdb/${key}`), { signal });
+  if (!response.ok) throw new Error('Não foi possível carregar os detalhes.');
+
+  const item = (await response.json()) as MediaItem & { error?: string };
+  if (item.error) throw new Error(item.error);
+  detailsCache.set(key, { item, expiresAt: Date.now() + CACHE_TTL_MS });
+  return item;
+}
+
+/** Pré-carrega os detalhes ao passar o mouse/foco no card. */
+export function prefetchDetails(type: MediaType, id: number) {
+  const cached = detailsCache.get(`${type}/${id}`);
+  if (cached && cached.expiresAt > Date.now()) return;
+  getDetails(type, id).catch(() => {});
+}
+
 export const GENRES: { id: number; name: string; slug: string }[] = [
   { id: 28, name: 'Ação', slug: 'acao' },
   { id: 35, name: 'Comédia', slug: 'comedia' },

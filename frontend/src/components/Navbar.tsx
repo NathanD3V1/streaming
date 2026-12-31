@@ -55,11 +55,28 @@ export default function Navbar() {
       if (e.key === 'Escape') {
         setIsMenuOpen(false);
         setIsSearchOpen(false);
+        return;
+      }
+      // Atalhos de busca: "/" ou Ctrl/Cmd+K (nunca enquanto digita num campo).
+      const target = e.target as HTMLElement | null;
+      const isTyping = Boolean(
+        target?.closest('input, textarea, select, [contenteditable="true"]'),
+      );
+      const isSearchShortcut =
+        e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k');
+      if (!isSearchShortcut || isTyping || isPlayerRoute) return;
+      e.preventDefault();
+      if (location.pathname === '/buscar') {
+        document.querySelector<HTMLInputElement>('[data-search-input]')?.focus();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        setIsMenuOpen(false);
+        setIsSearchOpen(true);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, []);
+  }, [isPlayerRoute, location.pathname]);
 
   if (isPlayerRoute) {
     return null;
@@ -162,6 +179,7 @@ export default function Navbar() {
             >
               {isSearchOpen ? <X className="h-3.5 w-3.5 sm:h-4 sm:w-4" /> : <Search className="h-3.5 w-3.5 sm:h-4 sm:w-4" />}
               <span>Buscar</span>
+              <kbd className="hidden rounded border border-white/20 bg-white/5 px-1.5 py-0.5 text-[10px] font-bold text-gray-300 lg:inline" aria-hidden="true">/</kbd>
             </button>
           </div>
         </div>
@@ -182,7 +200,7 @@ export default function Navbar() {
                 type="search"
                 placeholder="Buscar título..."
                 aria-label="Buscar filmes, séries e animes"
-                className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white outline-none placeholder:text-gray-400 focus:border-amber-400"
+                className="min-w-0 flex-1 rounded-full border border-white/15 bg-white/5 px-4 py-2.5 text-sm text-white outline-none placeholder:text-gray-300 focus:border-amber-400"
               />
               <button
                 type="submit"
@@ -229,7 +247,7 @@ export default function Navbar() {
               </div>
 
               <div>
-                <p className="mb-3 text-xs font-bold uppercase tracking-widest text-gray-400">
+                <p className="mb-3 text-xs font-bold uppercase tracking-widest text-gray-300">
                   Gêneros
                 </p>
                 <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">

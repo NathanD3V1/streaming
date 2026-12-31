@@ -41,7 +41,7 @@ export default function MovieModal({ movie, onClose }: MovieModalProps) {
 
         <div className="w-full md:w-2/3 p-6 md:p-8 flex flex-col">
           <h2 className="text-3xl md:text-4xl font-black text-white mb-2">{movie.title}</h2>
-          <div className="flex items-center gap-3 text-sm text-gray-400 mb-6 font-medium">
+          <div className="flex items-center gap-3 text-sm text-gray-300 mb-6 font-medium">
             <span>{movie.year}</span>
             <span className="px-2 py-0.5 border border-gray-600 rounded text-xs">HD</span>
             <span className="text-yellow-500 flex items-center gap-1">★ {movie.rating}</span>
@@ -53,7 +53,7 @@ export default function MovieModal({ movie, onClose }: MovieModalProps) {
 
           <div className="mt-auto space-y-6">
             <div className="space-y-3">
-              <label className="text-sm text-gray-400 font-semibold uppercase tracking-wider">Fonte de Reprodução</label>
+              <label className="text-sm text-gray-300 font-semibold uppercase tracking-wider">Fonte de Reprodução</label>
               <select 
                 value={mode}
                 onChange={(e) => setMode(e.target.value as any)}
@@ -82,7 +82,7 @@ export default function MovieModal({ movie, onClose }: MovieModalProps) {
             </div>
             
             <div className="text-center">
-              <button onClick={() => setPlaying(true)} className="text-gray-400 hover:text-neon-blue text-sm flex items-center justify-center gap-2 w-full transition-colors">
+              <button onClick={() => setPlaying(true)} className="text-gray-300 hover:text-neon-blue text-sm flex items-center justify-center gap-2 w-full transition-colors">
                 <Cast className="w-4 h-4" />
                 Espelhar para TV
               </button>

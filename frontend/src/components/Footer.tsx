@@ -26,7 +26,7 @@ export default function Footer() {
               CNPJOTO<span className="text-amber-400">.</span>
             </span>
           </Link>
-          <p className="mt-3 text-sm leading-relaxed text-gray-400">
+          <p className="mt-3 text-sm leading-relaxed text-gray-300">
             Catálogo pessoal de filmes, séries e animes, feito como projeto de estudo e diversão.
           </p>
         </div>
@@ -49,7 +49,7 @@ export default function Footer() {
       </div>
 
       <div className="border-t border-white/5">
-        <p className="app-container pb-28 pt-4 text-xs text-gray-500 md:pb-4">
+        <p className="app-container pb-28 pt-4 text-xs text-gray-400 md:pb-4">
           CNPJOTO — projeto pessoal, sem fins comerciais.
         </p>
       </div>

@@ -230,6 +230,19 @@ input[type="search"]:focus-visible {
   to { opacity: 1; transform: translateY(0); }
 }
 .hero-copy { animation: hero-copy-in 450ms ease-out both; }
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.toast-in { animation: toast-in 200ms ease-out both; }
+
+/* Movimento reduzido: sem animações/transições decorativas nem rolagem suave. */
 @media (prefers-reduced-motion: reduce) {
-  .hero-copy { animation: none; }
+  .hero-copy, .toast-in { animation: none; }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

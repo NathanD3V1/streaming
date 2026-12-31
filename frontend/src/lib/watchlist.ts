@@ -1,4 +1,5 @@
 import { getMediaType, getTitle, type MediaItem, type MediaType } from './tmdb';
+import { showToast } from './toast';
 
 const WATCHLIST_KEY = 'cnpjoto_watchlist';
 export const WATCHLIST_EVENT = 'cnpjoto-watchlist-change';
@@ -64,10 +65,12 @@ export function toggleWatchlist(item: MediaItem, explicitType?: MediaType): bool
     // Ignore storage quota errors
   }
   notifyWatchlistChange();
+  showToast(exists ? `“${getTitle(item)}” removido da Minha Lista` : `“${getTitle(item)}” salvo na Minha Lista`);
   return !exists;
 }
 
 export function removeFromWatchlist(id: number, type: MediaType): void {
+  const removed = getWatchlist().find((entry) => entry.id === id && entry.type === type);
   try {
     const current = getWatchlist();
     const updated = current.filter((entry) => !(entry.id === id && entry.type === type));
@@ -76,6 +79,7 @@ export function removeFromWatchlist(id: number, type: MediaType): void {
     // Ignore storage errors
   }
   notifyWatchlistChange();
+  if (removed) showToast(`“${removed.title}” removido da Minha Lista`);
 }
 
 export function watchlistToMediaItem(entry: WatchlistEntry): MediaItem {
