@@ -1,7 +1,16 @@
 import { Clapperboard, ChevronLeft, ChevronRight, Flame, Tv } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import MediaCard from '../components/MediaCard';
+import SkeletonGrid from '../components/SkeletonGrid';
+import CatalogFilters from '../components/CatalogFilters';
+import {
+  applyCatalogFilters,
+  hasActiveCatalogFilters,
+  readCatalogFilters,
+  writeCatalogFilters,
+  type CatalogFilterState,
+} from '../lib/catalogFilters';
 import { fallbackReleases, GENRES, getCatalogPaginated, type MediaItem } from '../lib/tmdb';
 
 interface CatalogProps {
@@ -59,14 +68,27 @@ export default function Catalog({ title, endpoint, filterMode }: CatalogProps) {
   const [totalPages, setTotalPages] = useState(1);
   const [totalResults, setTotalResults] = useState<number | undefined>(undefined);
 
-  const updateParams = (genre: string, nextPage: number) => {
+  const catalogFilters = readCatalogFilters(searchParams);
+  const filtersActive = hasActiveCatalogFilters(catalogFilters);
+
+  const updateParams = (genre: string, nextPage: number, filters = catalogFilters) => {
     const params = new URLSearchParams();
     if (genre !== 'all') params.set('genero', genre);
     if (nextPage > 1) params.set('pagina', String(nextPage));
+    writeCatalogFilters(params, filters);
     setSearchParams(params);
   };
   const setActiveGenre = (genre: string) => updateParams(genre, 1);
   const setPage = (nextPage: number) => updateParams(activeGenre, nextPage);
+  const setCatalogFilters = (filters: CatalogFilterState) => updateParams(activeGenre, page, filters);
+
+  // Década/nota/ordenação valem sobre os itens carregados nesta página
+  // (a API paginada não aceita esses critérios).
+  const visibleItems = useMemo(
+    () => applyCatalogFilters(items, catalogFilters),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, catalogFilters.decade, catalogFilters.minRating, catalogFilters.sort],
+  );
 
   const details = filterMode ? CATALOG_DETAILS[filterMode] : undefined;
   const filters = filterMode ? CATALOG_FILTERS[filterMode] : [];
@@ -143,7 +165,7 @@ export default function Catalog({ title, endpoint, filterMode }: CatalogProps) {
                 <p className="mt-1 pl-3 text-sm text-gray-300">{details.description}</p>
               </div>
             </div>
-            <p className="text-xs font-medium text-gray-400">{details.badge}</p>
+            <p className="text-xs font-medium text-gray-300">{details.badge}</p>
           </div>
 
           <div className="no-scrollbar -mx-4 mb-6 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0" aria-label={`Filtrar ${title}`}>
@@ -168,12 +190,17 @@ export default function Catalog({ title, endpoint, filterMode }: CatalogProps) {
         <h1 className={`mb-8 border-l-4 pl-3 text-3xl font-black ${accentColor}`}>{title}</h1>
       )}
 
+      <CatalogFilters filters={catalogFilters} onChange={setCatalogFilters} />
+
       {!loading && items.length > 0 && (
         <p className="mb-4 text-sm text-gray-300" aria-live="polite">
-          {totalResults !== undefined
-            ? `${totalResults.toLocaleString('pt-BR')} títulos encontrados`
-            : `${items.length} títulos nesta página`}
+          {filtersActive
+            ? `${visibleItems.length} de ${items.length} títulos desta página após os filtros`
+            : totalResults !== undefined
+              ? `${totalResults.toLocaleString('pt-BR')} títulos encontrados`
+              : `${items.length} títulos nesta página`}
           {totalPages > 1 ? ` • página ${page} de ${totalPages}` : ''}
+          {filtersActive ? ' • década/nota/ordenação valem nesta página' : ''}
         </p>
       )}
 
@@ -184,15 +211,16 @@ export default function Catalog({ title, endpoint, filterMode }: CatalogProps) {
       )}
 
       {loading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
-          {Array.from({ length: 18 }, (_, index) => (
-            <div className="aspect-[2/3] animate-pulse rounded-xl bg-white/10" key={index} />
-          ))}
-        </div>
+        <SkeletonGrid label={`Carregando ${title}`} />
       ) : (
         <>
+          {visibleItems.length === 0 && (
+            <p className="mb-6 text-sm text-gray-300">
+              Nenhum título desta página passa nos filtros escolhidos. Limpe os filtros ou avance de página.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
-            {items.map((item) => (
+            {visibleItems.map((item) => (
               <MediaCard item={item} key={`${item.media_type ?? 'movie'}-${item.id}`} />
             ))}
           </div>
@@ -212,7 +240,7 @@ export default function Catalog({ title, endpoint, filterMode }: CatalogProps) {
               <div className="flex items-center gap-1">
                 {getPageNumbers().map((pageNum, index) =>
                   pageNum === '...' ? (
-                    <span key={`ellipsis-${index}`} className="px-2 text-gray-500">
+                    <span key={`ellipsis-${index}`} className="px-2 text-gray-400">
                       …
                     </span>
                   ) : (

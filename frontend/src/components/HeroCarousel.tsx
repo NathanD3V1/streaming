@@ -39,6 +39,7 @@ export default function HeroCarousel({ items, activeIndex, onSelect }: HeroCarou
   // Avança destaque automaticamente a cada 12s (pausa com mouse/toque/foco)
   useEffect(() => {
     if (slides.length <= 1 || paused) return;
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     const timer = window.setInterval(() => {
       onSelect((activeIndex + 1) % slides.length);
     }, 12000);

@@ -3,6 +3,8 @@ import { BrowserRouter, Routes, Route, useLocation, useParams } from 'react-rout
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import MobileBottomNav from './components/MobileBottomNav';
+import Toasts from './components/Toasts';
+import BackToTop from './components/BackToTop';
 import Home from './pages/Home';
 import Catalog from './pages/Catalog';
 import Animes from './pages/Animes';
@@ -57,6 +59,8 @@ function AppShell() {
       </main>
       <Footer />
       <MobileBottomNav />
+      <BackToTop />
+      <Toasts />
     </div>
   );
 }

@@ -1,5 +1,5 @@
 import { Bookmark, Clapperboard, Trash2, Tv } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import MediaCard from '../components/MediaCard';
 import {
@@ -11,10 +11,19 @@ import {
 } from '../lib/watchlist';
 
 type FilterTab = 'all' | 'movie' | 'tv';
+type SortMode = 'recentes' | 'nota' | 'ano' | 'titulo';
+
+const SORT_OPTIONS: Array<{ id: SortMode; label: string }> = [
+  { id: 'recentes', label: 'Salvos recentemente' },
+  { id: 'nota', label: 'Maior nota' },
+  { id: 'ano', label: 'Mais recentes (ano)' },
+  { id: 'titulo', label: 'Título (A–Z)' },
+];
 
 export default function Watchlist() {
   const [entries, setEntries] = useState<WatchlistEntry[]>(() => getWatchlist());
   const [filter, setFilter] = useState<FilterTab>('all');
+  const [sort, setSort] = useState<SortMode>('recentes');
 
   useEffect(() => {
     const sync = () => setEntries(getWatchlist());
@@ -26,7 +35,21 @@ export default function Watchlist() {
     };
   }, []);
 
-  const filtered = entries.filter((entry) => filter === 'all' || entry.type === filter);
+  const movieCount = entries.filter((entry) => entry.type === 'movie').length;
+  const tvCount = entries.length - movieCount;
+  const filtered = useMemo(() => {
+    const yearOf = (entry: WatchlistEntry) =>
+      Number((entry.release_date || entry.first_air_date || '').slice(0, 4)) || 0;
+    return entries
+      .filter((entry) => filter === 'all' || entry.type === filter)
+      .slice()
+      .sort((a, b) => {
+        if (sort === 'nota') return (b.vote_average ?? 0) - (a.vote_average ?? 0);
+        if (sort === 'ano') return yearOf(b) - yearOf(a);
+        if (sort === 'titulo') return a.title.localeCompare(b.title, 'pt-BR');
+        return b.savedAt - a.savedAt;
+      });
+  }, [entries, filter, sort]);
 
   return (
     <section className="app-container min-h-screen pb-14 pt-24">
@@ -37,8 +60,10 @@ export default function Watchlist() {
           </div>
           <div>
             <h1 className="text-2xl font-black text-white sm:text-3xl">Minha Lista</h1>
-            <p className="text-xs text-gray-400 sm:text-sm">
-              Conteúdos salvos para assistir mais tarde ({entries.length})
+            <p className="text-xs text-gray-300 sm:text-sm">
+              {entries.length === 1
+                ? '1 título salvo para assistir mais tarde'
+                : `${entries.length} títulos salvos para assistir mais tarde`}
             </p>
           </div>
         </div>
@@ -65,7 +90,7 @@ export default function Watchlist() {
             }`}
           >
             <Clapperboard className="h-3.5 w-3.5" />
-            Filmes
+            Filmes ({movieCount})
           </button>
           <button
             type="button"
@@ -77,17 +102,48 @@ export default function Watchlist() {
             }`}
           >
             <Tv className="h-3.5 w-3.5" />
-            Séries e Animes
+            Séries e Animes ({tvCount})
           </button>
         </div>
       </div>
 
+      {entries.length > 0 && (
+        <div className="mb-6 flex flex-wrap items-center gap-3">
+          <label htmlFor="ordenar-lista" className="text-sm font-semibold text-gray-300">
+            Ordenar por
+          </label>
+          <select
+            id="ordenar-lista"
+            value={sort}
+            onChange={(event) => setSort(event.target.value as SortMode)}
+            className="min-h-11 rounded-full border border-white/15 bg-white/5 px-3.5 py-2.5 text-sm font-semibold text-gray-200 outline-none transition-colors hover:bg-white/10 focus:border-amber-400 [&>option]:bg-zinc-900"
+          >
+            {SORT_OPTIONS.map((option) => (
+              <option key={option.id} value={option.id}>
+                {option.label}
+              </option>
+            ))}
+          </select>
+          <p className="text-sm text-gray-300" aria-live="polite">
+            Mostrando {filtered.length} de {entries.length}
+          </p>
+        </div>
+      )}
+
       {filtered.length === 0 ? (
         <div className="flex flex-col items-center justify-center rounded-2xl border border-white/10 bg-white/[0.03] px-6 py-16 text-center">
           <Bookmark className="mb-3 h-10 w-10 text-amber-400/60" />
-          <h2 className="text-lg font-bold text-white">Sua lista está vazia</h2>
-          <p className="mt-1 max-w-md text-sm text-gray-400">
-            Toque em <strong>Salvar</strong> nos destaques ou na página de detalhes de qualquer filme, série ou anime para guardar aqui.
+          <h2 className="text-lg font-bold text-white">
+            {entries.length === 0 ? 'Sua lista está vazia' : 'Nada neste filtro'}
+          </h2>
+          <p className="mt-1 max-w-md text-sm text-gray-300">
+            {entries.length === 0 ? (
+              <>
+                Toque em <strong>Salvar</strong> nos destaques ou na página de detalhes de qualquer filme, série ou anime para guardar aqui.
+              </>
+            ) : (
+              'Você ainda não salvou títulos deste tipo. Explore o catálogo e salve o próximo.'
+            )}
           </p>
           <Link
             to="/"

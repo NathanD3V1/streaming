@@ -1,6 +1,16 @@
 import { ChevronLeft, ChevronRight, Flame, Sparkles } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import MediaCard from '../components/MediaCard';
+import SkeletonGrid from '../components/SkeletonGrid';
+import CatalogFilters from '../components/CatalogFilters';
+import {
+  applyCatalogFilters,
+  hasActiveCatalogFilters,
+  readCatalogFilters,
+  writeCatalogFilters,
+  type CatalogFilterState,
+} from '../lib/catalogFilters';
 import { getCatalogPaginated, type MediaItem } from '../lib/tmdb';
 
 /* ───────────────────────────────────────────
@@ -67,13 +77,29 @@ export default function Animes() {
   const [items, setItems] = useState<MediaItem[]>(fallbackAnimes);
   const [loading, setLoading] = useState(true);
   const [hasError, setHasError] = useState(false);
-  const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
-  const [activeGenre, setActiveGenre] = useState('all');
+  const [searchParams, setSearchParams] = useSearchParams();
+  const page = Math.max(1, Number(searchParams.get('pagina')) || 1);
+  const activeGenre = searchParams.get('genero') ?? 'all';
+  const catalogFilters = readCatalogFilters(searchParams);
+  const filtersActive = hasActiveCatalogFilters(catalogFilters);
 
-  useEffect(() => {
-    setPage(1);
-  }, [activeGenre]);
+  const updateParams = (genre: string, nextPage: number, filters = catalogFilters) => {
+    const params = new URLSearchParams();
+    if (genre !== 'all') params.set('genero', genre);
+    if (nextPage > 1) params.set('pagina', String(nextPage));
+    writeCatalogFilters(params, filters);
+    setSearchParams(params);
+  };
+  const setActiveGenre = (genre: string) => updateParams(genre, 1);
+  const setPage = (nextPage: number) => updateParams(activeGenre, nextPage);
+  const setCatalogFilters = (filters: CatalogFilterState) => updateParams(activeGenre, page, filters);
+
+  const visibleItems = useMemo(
+    () => applyCatalogFilters(items, catalogFilters),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [items, catalogFilters.decade, catalogFilters.minRating, catalogFilters.sort],
+  );
 
   useEffect(() => {
     const controller = new AbortController();
@@ -141,7 +167,7 @@ export default function Animes() {
             <h1 className="border-l-4 border-amber-400 pl-3 text-3xl font-black text-white">
               Animes
             </h1>
-            <p className="mt-1 pl-3 text-sm text-gray-400">
+            <p className="mt-1 pl-3 text-sm text-gray-300">
               Os melhores animes clássicos, lançamentos e séries mais recomendadas do Japão.
             </p>
           </div>
@@ -169,6 +195,17 @@ export default function Animes() {
         ))}
       </div>
 
+      <CatalogFilters filters={catalogFilters} onChange={setCatalogFilters} />
+
+      {!loading && items.length > 0 && (
+        <p className="mb-4 text-sm text-gray-300" aria-live="polite">
+          {filtersActive
+            ? `${visibleItems.length} de ${items.length} animes desta página após os filtros • década/nota/ordenação valem nesta página`
+            : `${items.length} animes nesta página`}
+          {totalPages > 1 ? ` • página ${page} de ${totalPages}` : ''}
+        </p>
+      )}
+
       {hasError && (
         <p className="mb-6 rounded-lg border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-100">
           Não foi possível sincronizar o catálogo online no momento. Exibindo os animes mais recomendados.
@@ -176,15 +213,16 @@ export default function Animes() {
       )}
 
       {loading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
-          {Array.from({ length: 18 }, (_, index) => (
-            <div className="aspect-[2/3] animate-pulse rounded-xl bg-white/10" key={index} />
-          ))}
-        </div>
+        <SkeletonGrid label="Carregando animes" />
       ) : (
         <>
+          {visibleItems.length === 0 && (
+            <p className="mb-6 text-sm text-gray-300">
+              Nenhum anime desta página passa nos filtros escolhidos. Limpe os filtros ou avance de página.
+            </p>
+          )}
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
-            {items.map((item) => (
+            {visibleItems.map((item) => (
               <MediaCard item={item} key={`anime-${item.id}`} />
             ))}
           </div>
@@ -204,7 +242,7 @@ export default function Animes() {
               <div className="flex items-center gap-1">
                 {getPageNumbers().map((pageNum, index) =>
                   pageNum === '...' ? (
-                    <span key={`ellipsis-${index}`} className="px-2 text-gray-500">
+                    <span key={`ellipsis-${index}`} className="px-2 text-gray-400">
                       …
                     </span>
                   ) : (

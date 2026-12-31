@@ -1,10 +1,12 @@
 import { ArrowLeft, Bookmark, CalendarDays, Check, ChevronLeft, ChevronRight, Clock, Play, Share2, Star } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getBrazilianCertification, getCatalog, getMediaType, getTitle, getYear, imageUrl, type Episode, type MediaItem, type Season } from '../lib/tmdb';
+import { getBrazilianCertification, getCatalog, getDetails, getMediaType, getTitle, getYear, imageUrl, type Episode, type MediaItem, type Season } from '../lib/tmdb';
 import MediaCard from '../components/MediaCard';
 import MediaRail from '../components/MediaRail';
 import { apiUrl } from '../lib/api';
+import { recordRecentlyViewed } from '../lib/recentlyViewed';
+import { showToast } from '../lib/toast';
 import { isInWatchlist, toggleWatchlist, WATCHLIST_EVENT } from '../lib/watchlist';
 
 export default function Details() {
@@ -24,11 +26,11 @@ export default function Details() {
   useEffect(() => {
     const controller = new AbortController();
     setLoading(true);
-    fetch(apiUrl(`/api/tmdb/${validType}/${id}`), { signal: controller.signal })
-      .then((response) => (response.ok ? (response.json() as Promise<MediaItem>) : Promise.reject()))
+    getDetails(validType, id ?? '', controller.signal)
       .then((data) => {
         setItem(data);
         setSeason(data.seasons?.find((entry) => entry.season_number > 0) ?? null);
+        recordRecentlyViewed(data, validType);
       })
       .catch(() => setItem(null))
       .finally(() => setLoading(false));
@@ -42,6 +44,32 @@ export default function Details() {
     window.addEventListener(WATCHLIST_EVENT, sync);
     return () => window.removeEventListener(WATCHLIST_EVENT, sync);
   }, [item, validType]);
+
+  // Título e metadados da aba/compartilhamento enquanto está nos detalhes.
+  // Sem SSR o preview de link continua genérico para robôs, mas a aba do
+  // navegador e o compartilhamento no aparelho mostram o título certo.
+  useEffect(() => {
+    if (!item) return;
+    const previousTitle = document.title;
+    const itemTitle = getTitle(item);
+    document.title = `${itemTitle} — CNPJOTO`;
+    const setMeta = (selector: string, content: string) => {
+      const element = document.head.querySelector<HTMLMetaElement>(selector);
+      if (!element) return undefined;
+      const previous = element.content;
+      element.content = content;
+      return () => { element.content = previous; };
+    };
+    const restores = [
+      setMeta('meta[property="og:title"]', `${itemTitle} — CNPJOTO`),
+      item.overview ? setMeta('meta[property="og:description"]', item.overview) : undefined,
+      item.overview ? setMeta('meta[name="description"]', item.overview) : undefined,
+    ];
+    return () => {
+      document.title = previousTitle;
+      restores.forEach((restore) => restore?.());
+    };
+  }, [item]);
 
   useEffect(() => {
     const genreId = item?.genres?.[0]?.id;
@@ -98,7 +126,7 @@ export default function Details() {
               </div>
             </div>
           </div>
-          <p className="mt-10 text-sm text-gray-400">Carregando detalhes…</p>
+          <p className="mt-10 text-sm text-gray-300">Carregando detalhes…</p>
         </div>
       </div>
     );
@@ -107,7 +135,7 @@ export default function Details() {
     return (
       <div className="app-container min-h-screen pb-16 pt-24">
         <h1 className="text-3xl font-black text-white">Título indisponível</h1>
-        <p className="mt-3 text-gray-400">Não foi possível carregar as informações deste título.</p>
+        <p className="mt-3 text-gray-300">Não foi possível carregar as informações deste título.</p>
         <Link to="/" className="mt-6 inline-flex items-center gap-2 text-amber-400 hover:text-white">
           <ArrowLeft size={18} /> Voltar ao início
         </Link>
@@ -241,6 +269,7 @@ export default function Details() {
                     } else {
                       await navigator.clipboard.writeText(url);
                       setShareFeedback('Link copiado!');
+                      showToast('Link copiado para compartilhar');
                     }
                   } catch {
                     setShareFeedback('');
@@ -305,7 +334,7 @@ export default function Details() {
                       : 'border-white/10 bg-white/5 hover:bg-white/10'
                   }`}
                 >
-                  <span className="block text-xs text-gray-400">Episódio {entry.episode_number}</span>
+                  <span className="block text-xs text-gray-300">Episódio {entry.episode_number}</span>
                   <span className="mt-1 block truncate font-semibold text-white">{entry.name}</span>
                 </button>
               ))}
@@ -366,13 +395,16 @@ export default function Details() {
               {cast.map((member) => {
                 const photo = imageUrl(member.profile_path);
                 return (
-                  <article
+                  <Link
                     key={member.id}
-                    className="w-36 shrink-0 snap-start overflow-hidden rounded-xl border border-white/10 bg-card-bg sm:w-44"
+                    to={`/buscar?q=${encodeURIComponent(member.name)}`}
+                    aria-label={`Buscar outros títulos com ${member.name}`}
+                    title={`Outros títulos com ${member.name}`}
+                    className="group w-36 shrink-0 snap-start overflow-hidden rounded-xl border border-white/10 bg-card-bg transition-colors hover:border-amber-400/50 sm:w-44"
                   >
                     <div className="aspect-[3/4] bg-white/5">
                       {photo ? (
-                        <img src={photo} alt={member.name} loading="lazy" className="h-full w-full object-cover" />
+                        <img src={photo} alt={member.name} loading="lazy" decoding="async" className="h-full w-full object-cover" />
                       ) : (
                         <div className="poster-placeholder h-full w-full" />
                       )}
@@ -380,10 +412,13 @@ export default function Details() {
                     <div className="p-2.5 sm:p-3">
                       <p className="line-clamp-2 min-h-8 text-xs font-bold leading-snug sm:min-h-10 sm:text-sm" title={member.name}>{member.name}</p>
                       {member.character && (
-                        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-gray-400 sm:text-xs" title={member.character}>{member.character}</p>
+                        <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-gray-300 sm:text-xs" title={member.character}>{member.character}</p>
                       )}
+                      <p className="mt-1.5 text-[11px] font-semibold text-amber-300 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100">
+                        Ver outros títulos
+                      </p>
                     </div>
-                  </article>
+                  </Link>
                 );
               })}
             </div>

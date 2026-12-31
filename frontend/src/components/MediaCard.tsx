@@ -1,7 +1,7 @@
 import { Play } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { getMediaType, getTitle, getYear, imageUrl, type MediaItem } from '../lib/tmdb';
+import { getMediaType, getTitle, getYear, imageUrl, prefetchDetails, type MediaItem } from '../lib/tmdb';
 
 interface MediaCardProps {
   item: MediaItem;
@@ -31,7 +31,7 @@ export default function MediaCard({ item, onClick, className: extraClassName = '
             src={image}
             alt={title}
             className={`h-full w-full object-cover transition-opacity duration-200 group-hover:opacity-55 group-focus-visible:opacity-55 ${imageLoaded ? 'opacity-100' : 'opacity-0'}`}
-            loading="eager"
+            loading="lazy"
             decoding="async"
             onLoad={() => setImageLoaded(true)}
             onError={() => setImageFailed(true)}
@@ -63,12 +63,16 @@ export default function MediaCard({ item, onClick, className: extraClassName = '
 
   const className = `media-card group relative block aspect-[2/3] cursor-pointer overflow-hidden rounded-xl bg-card-bg transition-transform duration-150 ease-out hover:z-10 hover:scale-105 focus-visible:z-10 focus-visible:scale-105 hover:shadow-2xl hover:shadow-amber-500/20 ${extraClassName}`;
 
+  const warmDetails = () => prefetchDetails(getMediaType(item), item.id);
+
   if (onClick) {
     return (
       <div
         role="button"
         tabIndex={0}
         onClick={onClick}
+        onMouseEnter={warmDetails}
+        onFocus={warmDetails}
         onKeyDown={(e) => {
           if (e.key === 'Enter' || e.key === ' ') {
             e.preventDefault();
@@ -83,7 +87,7 @@ export default function MediaCard({ item, onClick, className: extraClassName = '
   }
 
   return (
-    <Link to={detailsPath} className={className}>
+    <Link to={detailsPath} className={className} onMouseEnter={warmDetails} onFocus={warmDetails}>
       {innerContent}
     </Link>
   );

@@ -143,7 +143,7 @@ export default function Canais() {
           </div>
 
           <div className="relative w-full sm:w-80">
-            <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-400" />
+            <Search size={16} className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-gray-300" />
             <input
               type="search"
               value={query}
@@ -208,7 +208,7 @@ export default function Canais() {
         )}
 
         {loading && (
-          <div className="py-16 text-center text-sm text-gray-400">Carregando dados do WarezCDN...</div>
+          <div className="py-16 text-center text-sm text-gray-300">Carregando dados do WarezCDN...</div>
         )}
 
         {!loading && tab === 'canais' && (
@@ -233,7 +233,7 @@ export default function Canais() {
             )}
 
             {filteredChannels.length === 0 ? (
-              <p className="py-12 text-center text-sm text-gray-400">Nenhum canal encontrado.</p>
+              <p className="py-12 text-center text-sm text-gray-300">Nenhum canal encontrado.</p>
             ) : (
               <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-6 2xl:grid-cols-7">
                 {filteredChannels.map((channel) => {
@@ -261,7 +261,7 @@ export default function Canais() {
                         <h2 className="truncate text-sm font-bold text-white group-hover:text-amber-300">
                           {channel.name}
                         </h2>
-                        <div className="mt-1 flex items-center justify-between text-xs text-gray-400">
+                        <div className="mt-1 flex items-center justify-between text-xs text-gray-300">
                           <span>{channel.category || 'TV ao Vivo'}</span>
                           <Play size={13} className="text-amber-400" />
                         </div>
@@ -291,7 +291,7 @@ export default function Canais() {
             </div>
 
             {events.length === 0 ? (
-              <p className="py-12 text-center text-sm text-gray-400">
+              <p className="py-12 text-center text-sm text-gray-300">
                 Nenhum evento esportivo disponível no momento.
               </p>
             ) : (
@@ -309,7 +309,7 @@ export default function Canais() {
                       className="flex flex-col justify-between rounded-xl border border-white/10 bg-white/[0.03] p-4"
                     >
                       <div>
-                        <div className="flex items-center justify-between gap-2 text-xs text-gray-400">
+                        <div className="flex items-center justify-between gap-2 text-xs text-gray-300">
                           <span>{ev.sport || ev.competition || 'Esporte'}</span>
                           {ev.status && (
                             <span className="rounded-full bg-emerald-500/20 px-2 py-0.5 font-semibold text-emerald-300">
@@ -319,7 +319,7 @@ export default function Canais() {
                         </div>
                         <h2 className="mt-2 text-base font-bold text-white">{evTitle}</h2>
                         {ev.start_time && (
-                          <p className="mt-1 text-xs text-gray-400">{ev.start_time}</p>
+                          <p className="mt-1 text-xs text-gray-300">{ev.start_time}</p>
                         )}
                       </div>
                       {evUrl && (
@@ -359,7 +359,7 @@ export default function Canais() {
 
             <div className="space-y-3">
               {filteredProgrammes.length === 0 ? (
-                <p className="py-12 text-center text-sm text-gray-400">
+                <p className="py-12 text-center text-sm text-gray-300">
                   Nenhuma programação encontrada para este canal.
                 </p>
               ) : (
@@ -379,7 +379,7 @@ export default function Canais() {
                       )}
                     </div>
                     <h3 className="mt-1.5 text-sm font-bold text-white">{prog.title}</h3>
-                    {prog.desc && <p className="mt-1 text-xs text-gray-400">{prog.desc}</p>}
+                    {prog.desc && <p className="mt-1 text-xs text-gray-300">{prog.desc}</p>}
                   </div>
                 ))
               )}
@@ -411,7 +411,7 @@ export default function Canais() {
                     />
                   ) : (
                     <div className="flex h-20 w-14 shrink-0 items-center justify-center rounded-lg bg-white/10">
-                      <Calendar size={18} className="text-gray-400" />
+                      <Calendar size={18} className="text-gray-300" />
                     </div>
                   )}
                   <div className="min-w-0 flex-1">
@@ -422,7 +422,7 @@ export default function Canais() {
                         {String(entry.number ?? 1).padStart(2, '0')} — {entry.episode}
                       </p>
                     )}
-                    <div className="mt-1.5 flex items-center gap-2 text-[11px] text-gray-400">
+                    <div className="mt-1.5 flex items-center gap-2 text-[11px] text-gray-300">
                       {entry.air_date && <span>{entry.air_date}</span>}
                       {entry.status && (
                         <span className="rounded bg-amber-400/15 px-1.5 py-0.5 text-amber-300">
