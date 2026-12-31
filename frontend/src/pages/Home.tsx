@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import HeroCarousel from '../components/HeroCarousel';
 import MediaCard from '../components/MediaCard';
+import MediaRail from '../components/MediaRail';
 import { fallbackReleases, getCatalog, prefetchCatalog, type MediaItem } from '../lib/tmdb';
 import {
   getWatchHistory,
@@ -93,8 +94,9 @@ const EXPLORE_LINKS = [
 const RAIL_CARD_CLASS = 'media-rail-card w-[38vw] min-w-[122px] max-w-[186px] shrink-0 sm:w-[160px] md:w-[178px] lg:w-[190px]';
 
 export default function Home() {
-  const [releases, setReleases] = useState<MediaItem[]>(fallbackReleases);
-  const [trending, setTrending] = useState<MediaItem[]>(fallbackReleases);
+  const [releases, setReleases] = useState<MediaItem[]>([]);
+  const [trending, setTrending] = useState<MediaItem[]>([]);
+  const [isLoading, setIsLoading] = useState(true);
   const [topRated, setTopRated] = useState<MediaItem[]>([]);
   const [genreSections, setGenreSections] = useState<GenreSection[]>([]);
   const [activeHero, setActiveHero] = useState(0);
@@ -140,8 +142,14 @@ export default function Home() {
         prefetchCatalog('discover/tv?with_genres=16');
       })
       .catch((error: unknown) => {
-        if ((error as Error).name !== 'AbortError') setHasError(true);
-      });
+        if ((error as Error).name !== 'AbortError') {
+          setHasError(true);
+          // Fallback só em caso de erro, acompanhado do aviso acima.
+          setReleases(fallbackReleases);
+          setTrending(fallbackReleases);
+        }
+      })
+      .finally(() => setIsLoading(false));
 
     Promise.allSettled(
       HOME_GENRES.map((genre) =>
@@ -181,21 +189,39 @@ export default function Home() {
   const topRatedRail = dedupeRail(topRated);
 
   return (
-    <div className="home-page pb-24 md:pb-16">
+    <div className="home-page pb-10 md:pb-14">
       <HeroCarousel items={releases} activeIndex={activeHero} onSelect={setActiveHero} />
 
-      <div className="home-content relative z-10 mx-auto mt-5 max-w-7xl space-y-8 px-4 sm:mt-8 sm:space-y-11 sm:px-6">
+      <div className="home-content app-container relative z-10 mt-5 space-y-8 sm:mt-8 sm:space-y-11">
         {hasError && (
           <p className="rounded-xl border border-yellow-500/30 bg-yellow-500/10 px-4 py-3 text-sm text-yellow-100">
             O catálogo não pôde ser atualizado agora. Confira os títulos em destaque enquanto tentamos reconectar.
           </p>
         )}
 
+        {isLoading && (
+          <div aria-busy="true" aria-label="Carregando catálogo" className="space-y-8 sm:space-y-11">
+            {['Em alta agora', 'Lançamentos'].map((label) => (
+              <section key={label}>
+                <div className="mb-4 h-6 w-44 animate-pulse rounded bg-white/10" />
+                <div className="flex gap-3 overflow-hidden py-2 sm:gap-4">
+                  {Array.from({ length: 7 }, (_, index) => (
+                    <div
+                      key={index}
+                      className={`${RAIL_CARD_CLASS} aspect-[2/3] animate-pulse rounded-xl bg-white/10`}
+                    />
+                  ))}
+                </div>
+              </section>
+            ))}
+          </div>
+        )}
+
         {/* Minha Lista (Salvos para ver depois) */}
         {watchlist.length > 0 && (
           <section>
             <SectionHeading title="Minha lista" href="/salvos" action="Gerenciar" />
-            <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
+            <MediaRail label="Minha lista">
               {watchlist.slice(0, 12).map((entry) => (
                 <div key={`saved-${entry.type}-${entry.id}`} className={`group relative ${RAIL_CARD_CLASS}`}>
                   <MediaCard item={watchlistToMediaItem(entry)} />
@@ -214,7 +240,7 @@ export default function Home() {
                   </button>
                 </div>
               ))}
-            </div>
+            </MediaRail>
           </section>
         )}
 
@@ -222,7 +248,7 @@ export default function Home() {
         {watchHistory.length > 0 && (
           <section>
             <SectionHeading title="Continuar assistindo" />
-            <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
+            <MediaRail label="Continuar assistindo">
               {watchHistory.slice(0, 10).map((entry) => {
                 const progress = getProgressPercent(entry);
                 const mediaItem = historyToMediaItem(entry);
@@ -257,14 +283,15 @@ export default function Home() {
                   </div>
                 );
               })}
-            </div>
+            </MediaRail>
           </section>
         )}
 
         {/* Em Alta Agora */}
+        {!isLoading && (
         <section>
           <SectionHeading title="Em alta agora" href="/em-alta" />
-          <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
+          <MediaRail label="Em alta agora">
             {trendingRail.map((item, idx) => (
               <div key={`${item.media_type ?? 'movie'}-${item.id}`} className={`relative ${RAIL_CARD_CLASS}`}>
                 <MediaCard item={item} />
@@ -275,18 +302,21 @@ export default function Home() {
                 )}
               </div>
             ))}
-          </div>
+          </MediaRail>
         </section>
+        )}
 
         {/* Lançamentos */}
+        {!isLoading && (
         <section>
           <SectionHeading title="Lançamentos" href="/filmes" />
-          <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
+          <MediaRail label="Lançamentos">
             {releasesRail.map((item) => (
               <MediaCard key={item.id} item={item} className={RAIL_CARD_CLASS} />
             ))}
-          </div>
+          </MediaRail>
         </section>
+        )}
 
         {/* Acesso rápido por categoria */}
         <section aria-labelledby="explore-heading">
@@ -315,11 +345,11 @@ export default function Home() {
         {genreRails.map((section) => (
           <section key={section.id}>
             <SectionHeading title={section.name} accent={section.accent} href={section.link} />
-            <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
+            <MediaRail label={section.name}>
               {section.items.map((item) => (
                 <MediaCard key={item.id} item={item} className={RAIL_CARD_CLASS} />
               ))}
-            </div>
+            </MediaRail>
           </section>
         ))}
 
@@ -327,11 +357,11 @@ export default function Home() {
         {topRatedRail.length > 0 && (
           <section>
             <SectionHeading title="Mais bem avaliados" href="/top-rated" />
-            <div className="no-scrollbar flex gap-3 overflow-x-auto py-2 sm:gap-4">
+            <MediaRail label="Mais bem avaliados">
               {topRatedRail.map((item) => (
                 <MediaCard key={item.id} item={item} className={RAIL_CARD_CLASS} />
               ))}
-            </div>
+            </MediaRail>
           </section>
         )}
       </div>

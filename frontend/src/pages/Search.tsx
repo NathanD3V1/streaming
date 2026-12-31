@@ -81,10 +81,10 @@ export default function Search() {
   };
 
   return (
-    <section className="mx-auto min-h-screen max-w-7xl px-4 pb-28 pt-24 sm:px-6">
+    <section className="app-container min-h-screen pb-14 pt-24">
       <h1 className="mb-4 text-3xl font-black text-white">Buscar</h1>
 
-      <form onSubmit={handleSubmit} className="mb-6 flex max-w-xl gap-2">
+      <form onSubmit={handleSubmit} className="mb-6 flex w-full max-w-3xl gap-2">
         <div className="relative min-w-0 flex-1">
           <SearchIcon className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400" />
           <input
@@ -140,7 +140,7 @@ export default function Search() {
 
       {loading && (
         <div
-          className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6"
+          className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8"
           aria-label="Procurando títulos"
           aria-busy="true"
         >
@@ -161,7 +161,7 @@ export default function Search() {
           <h2 className="mb-4 border-l-4 border-amber-400 pl-3 text-lg font-extrabold text-white">
             Em alta agora
           </h2>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
             {suggestions.map((item) => (
               <MediaCard item={item} key={`suggestion-${item.media_type ?? 'movie'}-${item.id}`} />
             ))}
@@ -174,7 +174,7 @@ export default function Search() {
       )}
 
       {query && !loading && (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
           {visibleItems.map((item) => (
             <MediaCard item={item} key={`${item.media_type ?? 'movie'}-${item.id}`} />
           ))}

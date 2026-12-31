@@ -130,7 +130,7 @@ export default function Animes() {
   };
 
   return (
-    <section className="mx-auto min-h-screen max-w-7xl px-4 pb-28 pt-24 sm:px-6">
+    <section className="app-container min-h-screen pb-14 pt-24">
       {/* Header */}
       <div className="mb-6 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
@@ -176,14 +176,14 @@ export default function Animes() {
       )}
 
       {loading ? (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
           {Array.from({ length: 18 }, (_, index) => (
             <div className="aspect-[2/3] animate-pulse rounded-xl bg-white/10" key={index} />
           ))}
         </div>
       ) : (
         <>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6">
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
             {items.map((item) => (
               <MediaCard item={item} key={`anime-${item.id}`} />
             ))}

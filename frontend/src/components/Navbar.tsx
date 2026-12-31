@@ -87,7 +87,7 @@ export default function Navbar() {
             : 'border-b border-white/5 bg-[#09090B]/92 backdrop-blur-md'
         }`}
       >
-        <div className="main-nav-inner mx-auto flex h-14 max-w-7xl items-center justify-between gap-2 px-3 sm:h-16 sm:px-6">
+        <div className="main-nav-inner app-container flex h-14 items-center justify-between gap-2 sm:h-16">
           <div className="flex min-w-0 items-center gap-2 sm:gap-4">
             <Link
               to="/"
@@ -175,7 +175,7 @@ export default function Navbar() {
               handleSearch(new FormData(event.currentTarget));
             }}
           >
-            <div className="mx-auto flex max-w-3xl gap-2">
+            <div className="mx-auto flex w-full max-w-3xl gap-2">
               <input
                 ref={searchInputRef}
                 name="q"
@@ -198,14 +198,14 @@ export default function Navbar() {
         {isMenuOpen && (
           <nav
             aria-label="Menu principal"
-            className="max-h-[75vh] overflow-y-auto border-t border-white/10 bg-[#09090B]/98 px-4 py-5 shadow-2xl sm:px-6"
+            className="max-h-[75vh] overflow-y-auto border-t border-white/10 bg-[#09090B]/98 py-5 shadow-2xl"
           >
-            <div className="mx-auto max-w-5xl space-y-6">
+            <div className="app-container space-y-6">
               <div>
                 <p className="mb-3 text-xs font-bold uppercase tracking-widest text-amber-400/90">
                   Navegar
                 </p>
-                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-6">
+                <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-7">
                   {MAIN_NAV_ITEMS.map(({ to, label, icon: Icon, prefetch }) => (
                     <NavLink
                       key={to}
@@ -232,14 +232,14 @@ export default function Navbar() {
                 <p className="mb-3 text-xs font-bold uppercase tracking-widest text-gray-400">
                   Gêneros
                 </p>
-                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-6">
+                <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-6">
                   {GENRES.map((genre) => (
                     <Link
                       key={genre.id}
                       to={`/genero/${genre.id}`}
                       onMouseEnter={() => prefetchCatalog(`genre/${genre.id}`)}
                       onFocus={() => prefetchCatalog(`genre/${genre.id}`)}
-                      className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-center text-xs font-semibold text-gray-300 transition-colors hover:border-amber-400/40 hover:bg-amber-400/10 hover:text-white"
+                      className="rounded-xl border border-white/10 bg-white/[0.04] px-3 py-2.5 text-left text-xs font-semibold text-gray-300 transition-colors hover:border-amber-400/40 hover:bg-amber-400/10 hover:text-white"
                     >
                       {genre.name}
                     </Link>

@@ -29,7 +29,7 @@ export default function Watchlist() {
   const filtered = entries.filter((entry) => filter === 'all' || entry.type === filter);
 
   return (
-    <section className="mx-auto min-h-screen max-w-7xl px-4 pb-28 pt-24 sm:px-6">
+    <section className="app-container min-h-screen pb-14 pt-24">
       <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-amber-400/30 bg-amber-400/15 text-amber-300">
@@ -97,7 +97,7 @@ export default function Watchlist() {
           </Link>
         </div>
       ) : (
-        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3.5 sm:grid-cols-3 sm:gap-4 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7 2xl:grid-cols-8">
           {filtered.map((entry) => (
             <div key={`${entry.type}-${entry.id}`} className="group relative">
               <MediaCard item={watchlistToMediaItem(entry)} />
